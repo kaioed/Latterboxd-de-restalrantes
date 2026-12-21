@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmentos :: head('Restaurantes')}"></head>
+<body>
+<header th:replace="~{fragmentos :: topo}"></header>
+
+<main>
+  <div class="cabecalho-tela">
+    <h1>Restaurantes</h1>
+    <div class="botoes">
+      <a class="botao secundario" th:href="${perto} ? @{/mapa(todos=1)} : @{/mapa(todos=1,alcance='todos')}">Ver no mapa</a>
+      <a th:if="${@sessao.logado}" class="botao" th:href="@{/restaurantes/novo}">+ Cadastrar restaurante</a>
+    </div>
+  </div>
+
+  <!-- Perto de mim (raio de 20 km) ou todos os restaurantes do app -->
+  <div class="filtros" th:with="local=${@sessao.localizacao}">
+    <div class="abas" th:if="${local}">
+      <a th:href="@{/}" th:classappend="${perto} ? 'ativa'" th:text="|Perto de mim (${local.raioKm} km)|">Perto de mim</a>
+      <a th:href="@{/(alcance='todos')}" th:classappend="${!perto} ? 'ativa'">Todos</a>
+    </div>
+    <p th:unless="${local}" class="discreto">
+      <a th:href="@{/localizacao(depois='/')}">Informe onde você está</a> para ver os restaurantes perto de você.
+    </p>
+  </div>
+
+  <!-- Formulário GET: os filtros vão na URL (/?busca=...&tipo=...) -->
+  <form class="filtros" method="get" th:action="@{/}" role="search">
+    <input th:if="${@sessao.localizacao != null and !perto}" type="hidden" name="alcance" value="todos">
+    <input type="search" name="busca" th:value="${busca}" maxlength="100" placeholder="Buscar pelo nome…" aria-label="Buscar pelo nome">
+    <!-- "Buscar" (e o Enter na busca) mantém o tipo já escolhido; cada botão de tipo troca o tipo e mantém a busca -->
+    <button type="submit" class="botao" name="tipo" th:value="${tipo}">Buscar</button>
+    <div th:replace="~{fragmentos :: chipsTipo(${tipo}, true)}"></div>
+  </form>
+
+  <div class="grade">
+    <a th:each="r : ${restaurantes}" th:with="st=${meusStatus.get(r.id)}"
+       class="cartao cartao-com-icone" th:href="@{/restaurantes/{id}(id=${r.id})}">
+      <span th:replace="~{fragmentos :: iconeTipo(${r.tipoComida}, '')}"></span>
+      <div class="cartao-corpo">
+      <div class="cartao-topo">
+        <strong th:text="${r.nome}">Nome</strong>
+        <span th:if="${st}" th:class="'selo selo-' + ${st}" th:text="${st.rotulo}">Já fui</span>
+      </div>
+      <div class="discreto" th:text="${r.tipoComida.rotulo + ' · ' + r.endereco}">Tipo · Endereço</div>
+      <small th:if="${r.instagram}" class="discreto" th:text="'@' + ${r.instagram}">@perfil</small>
+      <small th:if="${r.importado}" class="discreto origem-osm">via OpenStreetMap</small>
+      </div>
+    </a>
+  </div>
+  <p th:if="${#lists.isEmpty(restaurantes)}" class="vazio">
+    Nenhum restaurante encontrado<th:block th:if="${perto}"> perto de você.
+    Se você acabou de informar sua cidade, estamos buscando os restaurantes da região: volte em alguns minutos,
+    ou <a th:href="@{/(alcance='todos')}">veja todos</a></th:block>.
+  </p>
+</main>
+
+<div th:replace="~{fragmentos :: avisos}"></div>
+<th:block th:replace="~{fragmentos :: scripts}"></th:block>
+</body>
+</html>

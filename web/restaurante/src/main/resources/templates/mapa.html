@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmentos :: head('Mapa')}"></head>
+<!-- tela-cheia: o mapa ocupa toda a altura que sobra abaixo do menu -->
+<body class="tela-cheia">
+<header th:replace="~{fragmentos :: topo}"></header>
+
+<main class="pagina-mapa">
+  <aside class="painel-mapa">
+    <div class="abas" th:if="${@sessao.logado}">
+      <a th:href="@{/mapa}" th:classappend="${!mostrarTodos} ? 'ativa'">Minha lista</a>
+      <a th:if="${@sessao.localizacao}" th:href="@{/mapa(todos=1)}" th:classappend="${perto} ? 'ativa'">Perto de mim</a>
+      <a th:href="@{/mapa(todos=1,alcance='todos')}" th:classappend="${mostrarTodos and !perto} ? 'ativa'">Todos</a>
+    </div>
+
+    <!-- Os filtros não recarregam a página: o app.js esconde os cartões e pinos que não batem -->
+    <input type="search" id="busca-mapa" autocomplete="off"
+           th:placeholder="${mostrarTodos} ? 'Buscar restaurante…' : 'Buscar na minha lista…'"
+           aria-label="Buscar pelo nome ou endereço">
+    <div class="filtros-mapa">
+      <select id="filtro-status" aria-label="Status" th:if="${@sessao.logado}">
+        <option value="">Todos os status</option>
+        <option th:each="s : ${statusLista}" th:value="${s}" th:text="${s.rotulo}">Já fui</option>
+        <option th:if="${mostrarTodos}" value="FORA">Fora da minha lista</option>
+      </select>
+    </div>
+    <!-- Os botões de tipo guardam a escolha neste campo escondido, que o app.js lê ao filtrar -->
+    <input type="hidden" id="filtro-tipo" value="">
+    <div th:replace="~{fragmentos :: chipsTipo(null, false)}"></div>
+    <p class="discreto contagem" id="contagem" aria-live="polite"></p>
+
+    <ul class="lista-mapa">
+      <li th:each="p : ${pontos}" th:with="r=${p.restaurante}"
+          th:data-lat="${r.latitude}" th:data-lng="${r.longitude}"
+          th:data-nome="${r.nome}" th:data-endereco="${r.endereco}"
+          th:data-tipo="${r.tipoComida.rotulo}" th:data-tipo-codigo="${r.tipoComida}"
+          th:data-status="${p.status}" th:data-href="@{/restaurantes/{id}(id=${r.id})}">
+        <button type="button" class="item-mapa">
+          <span th:replace="~{fragmentos :: iconeTipo(${r.tipoComida}, 'pequeno')}"></span>
+          <span class="cartao-corpo">
+          <span class="cartao-topo">
+            <strong th:text="${r.nome}">Nome</strong>
+            <span th:if="${p.status}" th:class="'selo selo-' + ${p.status}" th:text="${p.status.rotulo}">Já fui</span>
+          </span>
+          <span class="discreto" th:text="${r.tipoComida.rotulo + ' · ' + r.endereco}">Tipo · Endereço</span>
+          <th:block th:if="${p.item != null and p.item.nota != null}">
+            <span th:replace="~{fragmentos :: estrelas(${p.item.nota})}"></span>
+          </th:block>
+          </span>
+        </button>
+      </li>
+    </ul>
+    <p th:if="${#lists.isEmpty(pontos)}" class="vazio">
+      <th:block th:if="${mostrarTodos}">Nenhum restaurante cadastrado ainda.</th:block>
+      <th:block th:unless="${mostrarTodos}">Sua lista está vazia. <a th:href="@{/}">Explore os restaurantes</a>.</th:block>
+    </p>
+
+    <p class="legenda">
+      <span class="bolinha ja-fui"></span> Já fui
+      <span class="bolinha quero-ir"></span> Quero ir
+      <th:block th:if="${mostrarTodos}"><span class="bolinha padrao"></span> Fora da lista</th:block>
+    </p>
+  </aside>
+
+  <!-- data-mapa-busca: o app.js põe um pino para cada <li> da lista ao lado -->
+  <!-- data-centro-*: o mapa abre na região do usuário; data-circulo: desenha o raio ("Perto de mim") -->
+  <!-- data-sprite: arquivo dos ícones, usado dentro dos pinos -->
+  <div class="mapa mapa-cheio" data-mapa-busca=".lista-mapa li"
+       th:data-centro-lat="${centro?.latitude}" th:data-centro-lng="${centro?.longitude}"
+       th:data-raio-km="${centro?.raioKm}" th:data-circulo="${perto}"
+       th:data-sprite="@{/img/tipos.svg}"></div>
+</main>
+
+<div th:replace="~{fragmentos :: avisos}"></div>
+<th:block th:replace="~{fragmentos :: scripts}"></th:block>
+</body>
+</html>

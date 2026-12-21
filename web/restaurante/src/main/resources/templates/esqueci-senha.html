@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmentos :: head('Esqueci minha senha')}"></head>
+<body class="tela-login">
+<header th:replace="~{fragmentos :: topo}"></header>
+
+<main>
+  <div class="caixa-login">
+    <h1>Esqueci minha senha</h1>
+
+    <!-- Depois de enviar: a mesma mensagem exista a conta ou não -->
+    <th:block th:if="${enviado}">
+      <p class="caixa-ok" role="status">
+        Se <strong th:text="${email}">email</strong> tiver uma conta, enviamos um link para criar uma senha nova.
+        Ele vale por 30 minutos. Olhe também a caixa de spam.
+      </p>
+      <div class="botoes"><a class="botao" th:href="@{/entrar}">Voltar para Entrar</a></div>
+    </th:block>
+
+    <th:block th:unless="${enviado}">
+      <p class="discreto centro">Digite o e-mail da sua conta e enviaremos um link para trocar a senha.</p>
+      <form method="post" th:action="@{/esqueci-senha}" class="formulario" novalidate>
+        <label>E-mail <input type="email" name="email" th:value="${email}" autocomplete="email" autofocus
+                            required maxlength="254" data-msg-obrigatorio="Digite o e-mail da sua conta"></label>
+        <small class="erro-campo" th:if="${erro}" th:text="${erro}" role="alert"></small>
+        <div class="botoes"><button type="submit" class="botao">Enviar link</button></div>
+      </form>
+      <p>Lembrou? <a th:href="@{/entrar}">Entrar</a>.</p>
+    </th:block>
+  </div>
+</main>
+
+<div th:replace="~{fragmentos :: avisos}"></div>
+<th:block th:replace="~{fragmentos :: scripts}"></th:block>
+</body>
+</html>

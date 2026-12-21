@@ -1,0 +1,96 @@
+# Porta da API. NÃO use a 8080: nesta máquina ela é do e-SUS (serviço do sistema que
+# sobe junto com o computador). Pode ser trocada pela variável de ambiente SERVER_PORT.
+server:
+  port: ${SERVER_PORT:8082}
+
+spring:
+  application:
+    name: restaurantes
+
+  # Lê o arquivo .env da pasta back/ (se existir) como se fossem variáveis de ambiente.
+  # Ele guarda os segredos (senha do admin...) e está no .gitignore: nunca vai para o git.
+  config:
+    import: optional:file:.env[.properties]
+
+  # Conexão com o PostgreSQL. Os valores vêm de variáveis de ambiente;
+  # o que está depois de ":" é o padrão usado se a variável não existir.
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/restaurantes}
+    username: ${DB_USER:postgres}
+    password: ${DB_PASSWORD:postgres}
+
+  # Servidor de e-mail (SMTP), lido do .env. Sem MAIL_HOST o e-mail não é enviado
+  # e o link de troca de senha aparece no console (veja EmailService).
+  mail:
+    host: ${MAIL_HOST:}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USUARIO:}
+    password: ${MAIL_SENHA:}
+    properties:
+      "[mail.smtp.auth]": ${MAIL_AUTH:true}
+      "[mail.smtp.starttls.enable]": ${MAIL_STARTTLS:true}
+      # Com STARTTLS ligado, recusa enviar sem criptografia (a senha nunca vai aberta)
+      "[mail.smtp.starttls.required]": ${MAIL_STARTTLS:true}
+      "[mail.smtp.connectiontimeout]": 5000
+      "[mail.smtp.timeout]": 10000
+      "[mail.smtp.writetimeout]": 10000
+
+  jpa:
+    hibernate:
+      # O Flyway cria e altera as tabelas. O Hibernate só confere se as
+      # entidades batem com o banco e falha na inicialização se não baterem.
+      ddl-auto: validate
+    # Desliga o "Open Session in View": o acesso ao banco fica restrito
+    # à camada de serviço, e não vaza para o controller.
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+    show-sql: false
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+# Configurações próprias do app
+app:
+  jwt:
+    # Chave que assina os tokens. O valor padrão é SÓ para desenvolvimento:
+    # em produção defina a variável JWT_SEGREDO com um texto aleatório longo
+    # (ex.: gerado com "openssl rand -base64 48"). Quem tem a chave consegue criar tokens.
+    segredo: ${JWT_SEGREDO:dev-segredo-local-troque-em-producao-0123456789}
+    expiracao: ${JWT_EXPIRACAO:7d}
+    emissor: restaurantes-api
+  # Endereço do site (front-end). Usado para montar o link do e-mail de troca de senha.
+  front-url: ${FRONT_URL:http://localhost:8081}
+  email:
+    remetente: ${MAIL_REMETENTE:Lista de Restaurantes <nao-responda@restaurantes.local>}
+  # "Restaurantes perto de mim": raio em volta do usuário. Uma região nova só é
+  # importada se não houver outra zona com centro a menos de cobertura-km.
+  localizacao:
+    raio-km: 20
+    cobertura-km: 15
+  # OpenStreetMap: de onde vêm a cidade do usuário e os restaurantes importados.
+  osm:
+    # Os servidores do OSM exigem que o app se identifique
+    user-agent: ListaDeRestaurantes/1.0 (projeto de estudo)
+    nominatim-url: https://nominatim.openstreetmap.org
+    overpass-urls:
+      - https://overpass-api.de/api/interpreter
+      - https://overpass.kumi.systems/api/interpreter
+      - https://overpass.private.coffee/api/interpreter
+      - https://maps.mail.ru/osm/tools/overpass/api/interpreter
+    maximo-por-zona: 50
+  # Conta de administrador, criada/atualizada ao subir a API (veja AdminInicial).
+  # Sem valor padrão de propósito: se o .env não definir, a API sobe sem admin.
+  admin:
+    email: ${ADMIN_EMAIL:}
+    senha: ${ADMIN_SENHA:}
+    nome: ${ADMIN_NOME:Administrador}
+  cors:
+    # Endereços do front-end (PWA) que podem chamar a API, separados por vírgula
+    origens: ${CORS_ORIGENS:http://localhost:5500,http://127.0.0.1:5500}
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html

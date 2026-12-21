@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmentos :: head('Pessoas')}"></head>
+<body>
+<header th:replace="~{fragmentos :: topo}"></header>
+
+<main>
+  <h1>Pessoas</h1>
+  <form class="filtros" method="get" th:action="@{/usuarios}" role="search" novalidate>
+    <input type="search" name="busca" th:value="${busca}" placeholder="Nome da pessoa…" aria-label="Nome da pessoa" autofocus
+           required minlength="2" maxlength="80" data-msg-obrigatorio="Digite o nome da pessoa"
+           data-msg-curto="Digite pelo menos 2 letras do nome" data-erro-alvo="#erro-busca">
+    <button type="submit" class="botao">Buscar</button>
+  </form>
+  <!-- Erro da busca: preenchido pelo servidor (th:text) ou pelo app.js -->
+  <small id="erro-busca" class="erro-campo erro-busca" role="alert" th:text="${erro}"></small>
+
+  <div class="lista-pessoas">
+    <p th:if="${pessoas == null and erro == null}" class="discreto">Digite pelo menos 2 letras.</p>
+    <a th:each="u : ${pessoas}" class="cartao pessoa" th:href="@{/usuarios/{id}(id=${u.id})}">
+      <th:block th:replace="~{fragmentos :: avatar(${u}, '')}"></th:block>
+      <strong th:text="${u.nome}">Nome</strong>
+    </a>
+    <p th:if="${pessoas != null and #lists.isEmpty(pessoas)}" class="vazio">Ninguém encontrado.</p>
+  </div>
+</main>
+
+<div th:replace="~{fragmentos :: avisos}"></div>
+<th:block th:replace="~{fragmentos :: scripts}"></th:block>
+</body>
+</html>

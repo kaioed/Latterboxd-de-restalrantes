@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmentos :: head('Admin')}"></head>
+<body>
+<header th:replace="~{fragmentos :: topo}"></header>
+
+<main>
+  <h1>Painel do administrador</h1>
+  <p class="discreto">Só você vê esta página. Para editar um restaurante, abra-o e clique em Editar.</p>
+
+  <section class="painel">
+    <h2 th:text="|Regiões importadas do OpenStreetMap (${#lists.size(zonas)})|">Regiões</h2>
+    <p class="discreto">Cada região é um círculo criado quando aparece um usuário longe das outras.
+      Se der erro (servidor do OSM ocupado), a API tenta de novo sozinha a cada 30 minutos.</p>
+    <div class="tabela-rolavel">
+      <table class="tabela">
+        <thead><tr><th>Cidade</th><th>Raio</th><th>Status</th><th>Importados</th><th>Última importação</th><th></th></tr></thead>
+        <tbody>
+          <tr th:each="z : ${zonas}">
+            <td th:text="${z.cidade}">Londrina/PR</td>
+            <td th:text="|${z.raioKm} km|">20 km</td>
+            <td>
+              <span th:class="|selo status-${z.status}|" th:text="${z.status}">OK</span>
+              <small th:if="${z.erro}" class="discreto" th:text="${z.erro}" th:title="${z.erro}"></small>
+            </td>
+            <td th:text="${z.total}">50</td>
+            <td th:text="${z.importadaEm != null} ? ${@datas.formatar(z.importadaEm)} : '—'">—</td>
+            <td class="acoes"><div>
+              <form method="post" th:action="@{/admin/zonas/{id}/importar(id=${z.id})}">
+                <button type="submit" class="botao secundario pequeno">Importar de novo</button>
+              </form>
+            </div></td>
+          </tr>
+          <tr th:if="${#lists.isEmpty(zonas)}"><td colspan="6" class="discreto">Nenhuma ainda: aparecem quando os usuários informam a localização.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="painel">
+    <h2 th:text="|Contas (${#lists.size(usuarios)})|">Contas</h2>
+    <div class="tabela-rolavel">
+      <table class="tabela">
+        <thead><tr><th>Nome</th><th>E-mail</th><th>Tipo</th><th>Desde</th><th></th></tr></thead>
+        <tbody>
+          <tr th:each="u : ${usuarios}">
+            <td><a th:href="@{/usuarios/{id}(id=${u.id})}" th:text="${u.nome}">Nome</a></td>
+            <td th:text="${u.email}">email</td>
+            <td><span th:class="${u.admin} ? 'selo selo-admin' : 'selo'" th:text="${u.admin} ? 'Admin' : 'Usuário'">Usuário</span></td>
+            <td th:text="${@datas.formatar(u.criadoEm)}">01/01/2026</td>
+            <td>
+              <form th:unless="${u.admin}" method="post" th:action="@{/admin/usuarios/{id}/excluir(id=${u.id})}"
+                    th:data-confirmar="|Excluir a conta de ${u.nome}? A lista e os seguidores dela serão apagados.|">
+                <button type="submit" class="botao perigo pequeno">Excluir</button>
+              </form>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="painel">
+    <h2 th:text="|Restaurantes (${#lists.size(restaurantes)})|">Restaurantes</h2>
+    <div class="tabela-rolavel">
+      <table class="tabela">
+        <thead><tr><th>Nome</th><th>Tipo</th><th>Cadastrado por</th><th></th></tr></thead>
+        <tbody>
+          <tr th:each="r : ${restaurantes}">
+            <td><a th:href="@{/restaurantes/{id}(id=${r.id})}" th:text="${r.nome}">Nome</a></td>
+            <td th:text="${r.tipoComida.rotulo}">Pizza</td>
+            <td th:text="${r.criadoPor != null} ? ${r.criadoPor.nome} : '—'">Fulano</td>
+            <td class="acoes"><div>
+              <a class="botao secundario pequeno" th:href="@{/restaurantes/{id}/editar(id=${r.id})}">Editar</a>
+              <form method="post" th:action="@{/restaurantes/{id}/excluir(id=${r.id})}"
+                    th:data-confirmar="|Excluir &quot;${r.nome}&quot;? Ele some das listas de todos os usuários.|">
+                <button type="submit" class="botao perigo pequeno">Excluir</button>
+              </form>
+            </div></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<div th:replace="~{fragmentos :: avisos}"></div>
+<th:block th:replace="~{fragmentos :: scripts}"></th:block>
+</body>
+</html>

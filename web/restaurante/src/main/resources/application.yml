@@ -1,0 +1,24 @@
+spring:
+  application:
+    name: restaurante-web
+
+server:
+  # A API (pasta back/) roda na 8082; este projeto (as páginas) roda na 8081.
+  # A 8080 ficou de fora porque nesta máquina ela é usada pelo e-SUS.
+  port: 8081
+  servlet:
+    session:
+      # Quanto tempo o login dura sem uso
+      timeout: 8h
+      # Identifica a sessão só pelo cookie (sem ";jsessionid=..." nos links,
+      # que deixaria o id da sessão visível na URL)
+      tracking-modes: cookie
+      cookie:
+        http-only: true
+        # "lax": o navegador não envia o cookie da sessão em formulários (POST) vindos
+        # de outros sites. Protege contra CSRF enquanto não usamos Spring Security aqui.
+        same-site: lax
+
+# Endereço da API (pasta back/). Pode ser trocado pela variável de ambiente API_URL.
+api:
+  url: ${API_URL:http://localhost:8082}

@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmentos :: head(${r.nome})}"></head>
+<body>
+<header th:replace="~{fragmentos :: topo}"></header>
+
+<main>
+  <a class="voltar" th:href="@{/}">← Restaurantes</a>
+  <div class="detalhe">
+    <div>
+      <div class="titulo-com-icone">
+        <span th:replace="~{fragmentos :: iconeTipo(${r.tipoComida}, 'grande')}"></span>
+        <div>
+          <span class="selo" th:text="${r.tipoComida.rotulo}">Pizza</span>
+          <h1 th:text="${r.nome}">Nome</h1>
+        </div>
+      </div>
+      <p th:text="${r.endereco}">Endereço</p>
+      <p class="links">
+        <a th:if="${r.instagramUrl}" th:href="${r.instagramUrl}" target="_blank" rel="noopener"
+           th:text="'@' + ${r.instagram}">@perfil</a>
+        <a th:href="|https://www.google.com/maps/dir/?api=1&destination=${r.latitude},${r.longitude}|"
+           target="_blank" rel="noopener">Como chegar</a>
+        <a th:if="${podeEditar}" class="botao secundario" th:href="@{/restaurantes/{id}/editar(id=${r.id})}">Editar</a>
+      </p>
+      <!-- Só o admin vê. Excluir apaga também o restaurante das listas de todo mundo. -->
+      <form th:if="${@sessao.admin}" method="post" th:action="@{/restaurantes/{id}/excluir(id=${r.id})}"
+            th:data-confirmar="|Excluir &quot;${r.nome}&quot;? Ele some das listas de todos os usuários.|">
+        <button type="submit" class="botao perigo">Excluir restaurante</button>
+      </form>
+      <p th:if="${r.importado}" class="discreto">
+        Importado do OpenStreetMap ·
+        <a th:href="${r.osmUrl}" target="_blank" rel="noopener">ver no OSM</a>
+        (dados © colaboradores do OpenStreetMap, licença ODbL)
+      </p>
+      <p class="discreto" th:unless="${r.importado}">
+        Cadastrado
+        <th:block th:if="${r.criadoPor}">por
+          <a th:href="@{/usuarios/{id}(id=${r.criadoPor.id})}" th:text="${r.criadoPor.nome}">Fulano</a>
+        </th:block>
+        em <span th:text="${@datas.formatar(r.criadoEm)}">01/01/2026</span>
+      </p>
+
+      <section class="painel">
+        <!-- Não logado -->
+        <th:block th:unless="${@sessao.logado}">
+          <h2>Minha lista</h2>
+          <p><a th:href="@{/entrar(voltar=${caminho})}">Entre</a> para marcar como "Já fui" ou "Quero ir".</p>
+        </th:block>
+
+        <!-- Já está na minha lista: mostra a avaliação -->
+        <th:block th:if="${@sessao.logado and item != null and !mostrarFormulario}">
+          <h2>Minha lista</h2>
+          <p>
+            <span th:class="'selo selo-' + ${item.status}" th:text="${item.status.rotulo}">Já fui</span>
+            <th:block th:if="${item.nota}"><span th:replace="~{fragmentos :: estrelas(${item.nota})}"></span></th:block>
+          </p>
+          <p th:if="${item.comentario}" class="comentario" th:text="${item.comentario}">Comentário</p>
+          <p th:if="${item.dataVisita}" class="discreto" th:text="|Visitado em ${@datas.formatar(item.dataVisita)}|"></p>
+          <div class="botoes">
+            <a class="botao" th:href="@{/restaurantes/{id}(id=${r.id},editar=true)}">Editar</a>
+            <form method="post" th:action="@{/lista/{itemId}/remover(itemId=${item.id})}"
+                  th:data-confirmar="|Remover &quot;${r.nome}&quot; da sua lista?|">
+              <input type="hidden" name="restauranteId" th:value="${r.id}">
+              <button type="submit" class="botao perigo">Remover da lista</button>
+            </form>
+          </div>
+        </th:block>
+
+        <!-- Formulário para adicionar ou editar -->
+        <th:block th:if="${@sessao.logado and mostrarFormulario}">
+          <h2 th:text="${item != null} ? 'Editar' : 'Adicionar à minha lista'">Adicionar à minha lista</h2>
+          <form method="post" th:action="@{/restaurantes/{id}/lista(id=${r.id})}" th:object="${avaliacao}"
+                class="formulario" data-avaliacao novalidate>
+            <p th:each="erro : ${#fields.globalErrors()}" class="erro-geral" role="alert" th:text="${erro}"></p>
+            <input type="hidden" th:field="*{itemId}">
+
+            <fieldset class="escolha">
+              <legend>Status</legend>
+              <label th:each="s : ${statusLista}">
+                <input type="radio" th:field="*{status}" th:value="${s}"
+                       required data-msg-obrigatorio="Escolha &quot;Já fui&quot; ou &quot;Quero ir&quot;"> <span th:text="${s.rotulo}">Já fui</span>
+              </label>
+            </fieldset>
+            <small class="erro-campo" th:if="${#fields.hasErrors('status')}" th:errors="*{status}"></small>
+
+            <!-- Só para "Já fui" (o app.js esconde quando "Quero ir" está marcado) -->
+            <div class="so-ja-fui">
+              <label>Nota
+                <select th:field="*{nota}" data-obrigatorio-se="status=JA_FUI"
+                        data-msg-obrigatorio="Dê uma nota de 1 a 5 para &quot;Já fui&quot;">
+                  <option value="">Escolha…</option>
+                  <option th:each="n : ${#numbers.sequence(5, 1)}" th:value="${n}"
+                          th:text="|${#strings.repeat('★', n)} (${n})|">★★★★★ (5)</option>
+                </select>
+              </label>
+              <small class="erro-campo" th:if="${#fields.hasErrors('nota')}" th:errors="*{nota}"></small>
+              <label>Data da visita (opcional)
+                <input type="date" th:field="*{dataVisita}" th:max="${@datas.hoje()}">
+              </label>
+              <small class="erro-campo" th:if="${#fields.hasErrors('dataVisita')}" th:errors="*{dataVisita}"></small>
+            </div>
+
+            <label>Comentário (opcional)
+              <textarea th:field="*{comentario}" rows="3" maxlength="1000"></textarea>
+            </label>
+            <small class="erro-campo" th:if="${#fields.hasErrors('comentario')}" th:errors="*{comentario}"></small>
+
+            <div class="botoes">
+              <button type="submit" class="botao">Salvar</button>
+              <a th:if="${item != null}" class="botao secundario" th:href="@{/restaurantes/{id}(id=${r.id})}">Cancelar</a>
+            </div>
+          </form>
+        </th:block>
+      </section>
+    </div>
+
+    <!-- Mapa com um pino só: o próprio elemento tem as coordenadas -->
+    <div class="mapa mapa-pequeno" th:data-lat="${r.latitude}" th:data-lng="${r.longitude}"
+         th:data-tipo-codigo="${r.tipoComida}" th:data-sprite="@{/img/tipos.svg}"
+         th:data-nome="${r.nome}" th:data-tipo="${r.tipoComida.rotulo}"></div>
+  </div>
+</main>
+
+<div th:replace="~{fragmentos :: avisos}"></div>
+<th:block th:replace="~{fragmentos :: scripts}"></th:block>
+</body>
+</html>

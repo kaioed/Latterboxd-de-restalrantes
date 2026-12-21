@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmentos :: head(${p.nome})}"></head>
+<body>
+<header th:replace="~{fragmentos :: topo}"></header>
+
+<main>
+  <div class="perfil">
+    <th:block th:replace="~{fragmentos :: avatar(${p.resumo()}, 'grande')}"></th:block>
+    <div class="perfil-dados">
+      <h1 th:text="${p.nome}">Nome</h1>
+      <p class="discreto" th:text="|No app desde ${@datas.formatar(p.criadoEm)}|"></p>
+      <ul class="numeros">
+        <li><strong th:text="${p.seguidores}">0</strong> seguidores</li>
+        <li><strong th:text="${p.seguindo}">0</strong> seguindo</li>
+        <li><strong th:text="${p.totalJaFui}">0</strong> já foi</li>
+        <li><strong th:text="${p.totalQueroIr}">0</strong> quer ir</li>
+      </ul>
+    </div>
+    <div>
+      <a th:if="${souEu}" class="botao secundario" th:href="@{/lista}">Editar minha lista</a>
+      <th:block th:if="${!souEu and @sessao.logado}">
+        <form th:if="${p.euSigo}" method="post" th:action="@{/usuarios/{id}/deixar-de-seguir(id=${p.id})}">
+          <button type="submit" class="botao secundario">Deixar de seguir</button>
+        </form>
+        <form th:unless="${p.euSigo}" method="post" th:action="@{/usuarios/{id}/seguir(id=${p.id})}">
+          <button type="submit" class="botao">Seguir</button>
+        </form>
+      </th:block>
+      <a th:unless="${@sessao.logado}" class="botao secundario" th:href="@{/entrar(voltar=${caminho})}">Entre para seguir</a>
+    </div>
+  </div>
+
+  <section th:replace="~{fragmentos :: listaComAbas(${caminho}, 'Nada por aqui ainda.')}"></section>
+</main>
+
+<div th:replace="~{fragmentos :: avisos}"></div>
+<th:block th:replace="~{fragmentos :: scripts}"></th:block>
+</body>
+</html>

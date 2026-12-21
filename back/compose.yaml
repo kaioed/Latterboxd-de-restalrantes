@@ -1,0 +1,26 @@
+# Banco de dados para desenvolvimento.
+# Subir:  docker compose up -d      Parar:  docker compose down
+# Os dados ficam no volume "dados-postgres" e sobrevivem ao "down"
+# (para apagar tudo: docker compose down -v).
+services:
+  postgres:
+    # PostgreSQL 17 já com a extensão PostGIS (para buscas por distância no futuro)
+    image: postgis/postgis:17-3.5
+    container_name: restaurantes-db
+    environment:
+      POSTGRES_DB: restaurantes
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - dados-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d restaurantes"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  dados-postgres:

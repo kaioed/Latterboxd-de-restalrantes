@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmentos :: head(${id} ? 'Editar restaurante' : 'Cadastrar restaurante')}"></head>
+<body>
+<header th:replace="~{fragmentos :: topo}"></header>
+
+<main>
+  <a class="voltar" th:href="${id} ? @{/restaurantes/{id}(id=${id})} : @{/}">← Voltar</a>
+  <h1 th:text="${id} ? 'Editar restaurante' : 'Cadastrar restaurante'">Cadastrar restaurante</h1>
+
+  <div class="form-com-mapa">
+    <!-- th:object liga o formulário ao RestauranteForm; th:field="*{nome}" cria name, id e value -->
+    <form method="post" th:action="${id} ? @{/restaurantes/{id}/editar(id=${id})} : @{/restaurantes}"
+          th:object="${form}" class="formulario" novalidate>
+      <p th:each="erro : ${#fields.globalErrors()}" class="erro-geral" role="alert" th:text="${erro}"></p>
+
+      <label>Nome <input th:field="*{nome}" required maxlength="120" data-msg-obrigatorio="Digite o nome do restaurante"></label>
+      <small class="erro-campo" th:if="${#fields.hasErrors('nome')}" th:errors="*{nome}"></small>
+
+      <label>Endereço <input th:field="*{endereco}" required maxlength="255" data-msg-obrigatorio="Digite o endereço"></label>
+      <small class="erro-campo" th:if="${#fields.hasErrors('endereco')}" th:errors="*{endereco}"></small>
+
+      <label>Tipo de comida
+        <select th:field="*{tipoComida}" required data-msg-obrigatorio="Escolha o tipo de comida">
+          <option value="">Escolha…</option>
+          <option th:each="t : ${tipos}" th:value="${t}" th:text="${t.rotulo}">Pizza</option>
+        </select>
+      </label>
+      <small class="erro-campo" th:if="${#fields.hasErrors('tipoComida')}" th:errors="*{tipoComida}"></small>
+
+      <label>Instagram (opcional)
+        <input th:field="*{instagram}" maxlength="100" placeholder="@usuario ou link do perfil"
+               pattern="(@|(https?://)?(www\.)?instagram\.com/)?[A-Za-z0-9._]{1,30}/?([?#].*)?"
+               data-msg-formato="Instagram inválido: use @usuario ou o link do perfil">
+      </label>
+      <small class="erro-campo" th:if="${#fields.hasErrors('instagram')}" th:errors="*{instagram}"></small>
+
+      <div class="lado-a-lado">
+        <label>Latitude <input type="number" th:field="*{latitude}" step="any" min="-90" max="90"
+                                required data-msg-obrigatorio="Marque o local no mapa ou digite a latitude"></label>
+        <label>Longitude <input type="number" th:field="*{longitude}" step="any" min="-180" max="180"
+                                 required data-msg-obrigatorio="Marque o local no mapa ou digite a longitude"></label>
+      </div>
+      <small class="erro-campo" th:if="${#fields.hasErrors('latitude')}" th:errors="*{latitude}"></small>
+      <small class="erro-campo" th:if="${#fields.hasErrors('longitude')}" th:errors="*{longitude}"></small>
+      <p class="dica">Clique no mapa para marcar o local, ou:</p>
+      <button type="button" class="botao secundario" data-localizacao>Usar minha localização</button>
+
+      <div class="botoes">
+        <button type="submit" class="botao">Salvar</button>
+      </div>
+    </form>
+
+    <!-- data-escolher: o app.js preenche latitude/longitude ao clicar no mapa -->
+    <div class="mapa" data-escolher></div>
+  </div>
+</main>
+
+<div th:replace="~{fragmentos :: avisos}"></div>
+<th:block th:replace="~{fragmentos :: scripts}"></th:block>
+</body>
+</html>

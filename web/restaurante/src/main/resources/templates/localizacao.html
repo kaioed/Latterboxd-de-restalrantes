@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmentos :: head('Onde você está?')}"></head>
+<body class="tela-login">
+<header th:replace="~{fragmentos :: topo}"></header>
+
+<main>
+  <div class="caixa-login" th:with="local=${@sessao.localizacao}">
+    <h1>Onde você está?</h1>
+    <p class="discreto centro">
+      Mostramos os restaurantes num raio de 20 km de você.
+      Guardamos só a sua região (com precisão de ~1 km), nunca o endereço exato.
+    </p>
+    <p th:if="${local}" class="caixa-ok">Agora: <strong th:text="${local.cidade}">Cambé/PR</strong></p>
+    <p th:if="${erro}" class="erro-geral" role="alert" th:text="${erro}"></p>
+
+    <!-- 1) Pelo navegador: o app.js pede a localização, preenche os campos e envia -->
+    <form method="post" th:action="@{/localizacao/coordenadas}" data-geolocalizacao>
+      <input type="hidden" name="latitude">
+      <input type="hidden" name="longitude">
+      <input type="hidden" name="depois" th:value="${depois}">
+      <div class="botoes"><button type="button" class="botao">Usar minha localização</button></div>
+      <p class="dica centro" data-status-geo aria-live="polite"></p>
+    </form>
+
+    <p class="separador"><span>ou digite</span></p>
+
+    <!-- 2) Digitando cidade e estado -->
+    <form method="post" th:action="@{/localizacao/cidade}" class="formulario" novalidate>
+      <input type="hidden" name="depois" th:value="${depois}">
+      <div class="cidade-uf">
+        <label>Cidade <input name="cidade" th:value="${cidade}" autocomplete="address-level2"
+                            required maxlength="100" data-msg-obrigatorio="Digite o nome da cidade"></label>
+        <label>Estado
+          <select name="uf" required data-msg-obrigatorio="Escolha a UF">
+            <option value="">UF</option>
+            <option th:each="u : ${ufs}" th:value="${u}" th:text="${u}" th:selected="${u == uf}">PR</option>
+          </select>
+        </label>
+      </div>
+      <div class="botoes"><button type="submit" class="botao secundario">Usar esta cidade</button></div>
+    </form>
+
+    <p><a th:href="@{${depois}}">Pular por enquanto</a></p>
+  </div>
+</main>
+
+<div th:replace="~{fragmentos :: avisos}"></div>
+<th:block th:replace="~{fragmentos :: scripts}"></th:block>
+</body>
+</html>

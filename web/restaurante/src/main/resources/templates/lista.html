@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmentos :: head('Minha lista')}"></head>
+<body>
+<header th:replace="~{fragmentos :: topo}"></header>
+
+<main>
+  <div class="cabecalho-tela">
+    <h1>Minha lista</h1>
+    <div class="botoes">
+      <a class="botao" th:href="@{/mapa}">Abrir no mapa</a>
+      <a class="botao secundario" th:href="@{/usuarios/{id}(id=${@sessao.usuarioId})}">Ver meu perfil</a>
+    </div>
+  </div>
+  <section th:replace="~{fragmentos :: listaComAbas('/lista', 'Nada aqui ainda. Explore os restaurantes e marque os que você já foi ou quer ir.')}"></section>
+</main>
+
+<div th:replace="~{fragmentos :: avisos}"></div>
+<th:block th:replace="~{fragmentos :: scripts}"></th:block>
+</body>
+</html>

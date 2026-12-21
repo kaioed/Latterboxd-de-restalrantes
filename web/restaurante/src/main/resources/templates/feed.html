@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmentos :: head('Feed')}"></head>
+<body>
+<header th:replace="~{fragmentos :: topo}"></header>
+
+<main>
+  <h1>Feed</h1>
+  <p class="discreto">O que as pessoas que você segue andam marcando.</p>
+
+  <div class="feed">
+    <article th:each="f : ${pagina.itens}" class="cartao item-feed"
+             th:with="r=${f.avaliacao.restaurante}, a=${f.avaliacao}">
+      <th:block th:replace="~{fragmentos :: avatar(${f.usuario}, '')}"></th:block>
+      <div>
+        <p>
+          <a th:href="@{/usuarios/{id}(id=${f.usuario.id})}"><strong th:text="${f.usuario.nome}">Fulano</strong></a>
+          <span th:text="${a.status.name() == 'JA_FUI'} ? 'foi em' : 'quer ir em'">foi em</span>
+          <a th:href="@{/restaurantes/{id}(id=${r.id})}"><strong th:text="${r.nome}">Restaurante</strong></a>
+        </p>
+        <th:block th:if="${a.nota}"><span th:replace="~{fragmentos :: estrelas(${a.nota})}"></span></th:block>
+        <p th:if="${a.comentario}" class="comentario" th:text="${a.comentario}">Comentário</p>
+        <small class="discreto linha-tipo">
+          <span th:replace="~{fragmentos :: iconeTipo(${r.tipoComida}, 'mini')}"></span>
+          <th:block th:text="${r.tipoComida.rotulo + ' · ' + @datas.formatar(a.atualizadoEm ?: a.criadoEm)}"></th:block>
+        </small>
+      </div>
+    </article>
+
+    <p th:if="${#lists.isEmpty(pagina.itens) and pagina.pagina == 0}" class="vazio">
+      Seu feed está vazio. <a th:href="@{/usuarios}">Procure pessoas</a> para seguir.
+    </p>
+  </div>
+
+  <nav class="paginacao" aria-label="Páginas do feed">
+    <a th:if="${pagina.pagina > 0}" class="botao secundario" th:href="@{/feed(pagina=${pagina.pagina - 1})}">← Mais recentes</a>
+    <a th:if="${pagina.temMais}" class="botao secundario" th:href="@{/feed(pagina=${pagina.pagina + 1})}">Mais antigos →</a>
+  </nav>
+</main>
+
+<div th:replace="~{fragmentos :: avisos}"></div>
+<th:block th:replace="~{fragmentos :: scripts}"></th:block>
+</body>
+</html>

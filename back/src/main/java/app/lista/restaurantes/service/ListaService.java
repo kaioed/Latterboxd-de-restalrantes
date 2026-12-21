@@ -1,0 +1,92 @@
+package app.lista.restaurantes.service;
+
+import app.lista.restaurantes.dto.ListaItemAtualizacaoRequest;
+import app.lista.restaurantes.dto.ListaItemRequest;
+import app.lista.restaurantes.dto.ListaItemResponse;
+import app.lista.restaurantes.entity.ListaItem;
+import app.lista.restaurantes.entity.StatusLista;
+import app.lista.restaurantes.entity.TipoComida;
+import app.lista.restaurantes.exception.ConflitoException;
+import app.lista.restaurantes.exception.RecursoNaoEncontradoException;
+import app.lista.restaurantes.exception.RegraNegocioException;
+import app.lista.restaurantes.repository.ListaItemRepository;
+import app.lista.restaurantes.repository.RestauranteRepository;
+import app.lista.restaurantes.repository.UsuarioRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDate;
+import java.util.List;
+
+@Service
+@RequiredArgsConstructor
+public class ListaService {
+
+    private final ListaItemRepository listaRepository;
+    private final RestauranteRepository restauranteRepository;
+    private final UsuarioRepository usuarioRepository;
+
+    @Transactional(readOnly = true)
+    public List<ListaItemResponse> listar(Long usuarioId, StatusLista status, TipoComida tipo) {
+        return listaRepository.buscarDoUsuario(usuarioId, status, tipo).stream()
+                .map(ListaItemResponse::de)
+                .toList();
+    }
+
+    @Transactional
+    public ListaItemResponse adicionar(Long usuarioId, ListaItemRequest dados) {
+        var restaurante = restauranteRepository.findById(dados.restauranteId())
+                .orElseThrow(() -> new RecursoNaoEncontradoException(
+                        "Restaurante " + dados.restauranteId() + " não encontrado"));
+
+        if (listaRepository.existsByUsuarioIdAndRestauranteId(usuarioId, restaurante.getId())) {
+            throw new ConflitoException("Este restaurante já está na sua lista. Edite o item existente.");
+        }
+
+        ListaItem item = new ListaItem();
+        // getReferenceById não vai ao banco: cria só uma "referência" com o id,
+        // suficiente para gravar a chave estrangeira usuario_id.
+        item.setUsuario(usuarioRepository.getReferenceById(usuarioId));
+        item.setRestaurante(restaurante);
+        aplicar(item, dados.status(), dados.nota(), dados.comentario(), dados.dataVisita());
+
+        return ListaItemResponse.de(listaRepository.save(item));
+    }
+
+    @Transactional
+    public ListaItemResponse atualizar(Long usuarioId, Long itemId, ListaItemAtualizacaoRequest dados) {
+        ListaItem item = buscarDoUsuario(usuarioId, itemId);
+        aplicar(item, dados.status(), dados.nota(), dados.comentario(), dados.dataVisita());
+        // saveAndFlush força o UPDATE agora, para o atualizadoEm da resposta já vir novo
+        return ListaItemResponse.de(listaRepository.saveAndFlush(item));
+    }
+
+    @Transactional
+    public void remover(Long usuarioId, Long itemId) {
+        listaRepository.delete(buscarDoUsuario(usuarioId, itemId));
+    }
+
+    /**
+     * Item de outra pessoa responde 404, como se não existisse:
+     * assim a API não revela quais ids existem.
+     */
+    private ListaItem buscarDoUsuario(Long usuarioId, Long itemId) {
+        return listaRepository.findByIdAndUsuarioId(itemId, usuarioId)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Item " + itemId + " não encontrado na sua lista"));
+    }
+
+    /** Regras que dependem do status. */
+    private void aplicar(ListaItem item, StatusLista status, Integer nota, String comentario, LocalDate dataVisita) {
+        if (status == StatusLista.JA_FUI && nota == null) {
+            throw new RegraNegocioException("Para marcar como \"Já fui\" é preciso dar uma nota de 1 a 5");
+        }
+        if (status == StatusLista.QUERO_IR && (nota != null || dataVisita != null)) {
+            throw new RegraNegocioException("Itens \"Quero ir\" não têm nota nem data de visita");
+        }
+        item.setStatus(status);
+        item.setNota(nota);
+        item.setComentario(comentario == null || comentario.isBlank() ? null : comentario.trim());
+        item.setDataVisita(dataVisita);
+    }
+}
