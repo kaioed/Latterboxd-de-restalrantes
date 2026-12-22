@@ -11,6 +11,7 @@ import org.springframework.data.repository.query.Param;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -32,6 +33,8 @@ public interface RestauranteRepository
     /** Quais destes ids do OpenStreetMap já foram importados. */
     @Query("SELECT r.osmId FROM Restaurante r WHERE r.osmId IN :ids")
     Set<String> osmIdsExistentes(@Param("ids") Collection<String> ids);
+
+    Optional<Restaurante> findByOsmId(String osmId);
 
     /** Restaurantes dentro de um retângulo (latitude/longitude mínimas e máximas). */
     @Query("""

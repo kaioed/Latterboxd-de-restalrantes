@@ -5,6 +5,7 @@ import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 /**
@@ -36,6 +37,14 @@ public record RestauranteRequest(
 
         /** Aceita "usuario", "@usuario" ou um link do Instagram; o service limpa. */
         @Size(max = 100, message = "Instagram muito longo")
-        String instagram
+        String instagram,
+
+        /**
+         * Opcional: o lugar do OpenStreetMap de onde vieram os dados ("node/123"), quando o admin
+         * cadastra a partir da pesquisa. Evita que a importação automática traga o mesmo lugar de novo.
+         * Só é usado ao criar.
+         */
+        @Pattern(regexp = "(node|way|relation)/\\d{1,19}", message = "Identificador do OpenStreetMap inválido")
+        String osmId
 ) {
 }

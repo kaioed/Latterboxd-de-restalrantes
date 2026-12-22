@@ -39,6 +39,8 @@ public class SecurityConfig {
                         // Só o administrador
                         .requestMatchers("/admin/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/restaurantes/**").hasRole("ADMIN")
+                        // Cadastrar restaurante: só o admin (usuários adicionam os existentes à lista)
+                        .requestMatchers(HttpMethod.POST, "/restaurantes").hasRole("ADMIN")
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**", "/error").permitAll()
                         // Todo o resto exige token válido
                         .anyRequest().authenticated())

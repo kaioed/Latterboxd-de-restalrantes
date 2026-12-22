@@ -17,8 +17,14 @@
         <li><strong th:text="${p.totalQueroIr}">0</strong> quer ir</li>
       </ul>
     </div>
-    <div>
-      <a th:if="${souEu}" class="botao secundario" th:href="@{/lista}">Editar minha lista</a>
+    <div class="acoes-perfil">
+      <th:block th:if="${souEu}">
+        <a class="botao secundario" th:href="@{/lista}">Editar minha lista</a>
+        <!-- Sair: POST (não um link), para outro site não conseguir deslogar a pessoa com um simples link -->
+        <form method="post" th:action="@{/sair}" data-confirmar="Sair da sua conta?">
+          <button type="submit" class="botao perigo">Sair da conta</button>
+        </form>
+      </th:block>
       <th:block th:if="${!souEu and @sessao.logado}">
         <form th:if="${p.euSigo}" method="post" th:action="@{/usuarios/{id}/deixar-de-seguir(id=${p.id})}">
           <button type="submit" class="botao secundario">Deixar de seguir</button>

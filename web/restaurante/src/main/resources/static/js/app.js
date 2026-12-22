@@ -269,6 +269,16 @@ document.querySelectorAll('[data-auto-enviar]').forEach((campo) => {
   campo.addEventListener('change', () => campo.form.submit());
 });
 
+// <button data-carregando="Pesquisando…">: depois de enviar, o botão mostra o texto e fica desligado
+// (a pesquisa pode levar alguns segundos). Se a validação barrou o envio, não mexe.
+document.querySelectorAll('button[data-carregando]').forEach((botao) => {
+  botao.form?.addEventListener('submit', (e) => {
+    if (e.defaultPrevented) return;
+    botao.textContent = botao.dataset.carregando;
+    setTimeout(() => { botao.disabled = true; }, 0); // desligar antes do envio cancelaria o envio do valor
+  });
+});
+
 // <form data-confirmar="pergunta">: pede confirmação antes de enviar
 document.querySelectorAll('form[data-confirmar]').forEach((form) => {
   form.addEventListener('submit', (e) => {

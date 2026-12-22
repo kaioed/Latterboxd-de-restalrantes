@@ -31,6 +31,8 @@ public class OverpassClient {
     private static final long[] ESPERAS_SEGUNDOS = {0, 10, 30};
 
     private final RestClient http;
+    /** Mesmo cliente, mas desiste em 15 s: para a pesquisa do cadastro, com alguém esperando na tela. */
+    private final RestClient httpRapido;
     private final List<String> servidores;
 
     public OverpassClient(OsmProperties props) {
@@ -39,6 +41,12 @@ public class OverpassClient {
         fabrica.setReadTimeout(Duration.ofSeconds(120));
         this.http = RestClient.builder()
                 .requestFactory(fabrica)
+                .defaultHeader(HttpHeaders.USER_AGENT, props.userAgent())
+                .build();
+        JdkClientHttpRequestFactory fabricaRapida = new JdkClientHttpRequestFactory(cliente);
+        fabricaRapida.setReadTimeout(Duration.ofSeconds(15));
+        this.httpRapido = RestClient.builder()
+                .requestFactory(fabricaRapida)
                 .defaultHeader(HttpHeaders.USER_AGENT, props.userAgent())
                 .build();
         this.servidores = props.overpassUrls();
@@ -81,11 +89,26 @@ public class OverpassClient {
         String consulta = String.format(Locale.ROOT,
                 "[out:json][timeout:90];nwr[\"amenity\"~\"%s\"][\"name\"]%s(around:%d,%.5f,%.5f);out center tags;",
                 TIPOS, filtroExtra, raioKm * 1000, latitude, longitude);
+        // Importação em segundo plano: pode esperar e tentar de novo (10 s, depois 30 s),
+        // como o próprio Overpass recomenda quando os servidores estão lotados
+        return executar(http, consulta, ESPERAS_SEGUNDOS);
+    }
 
-        // Os servidores públicos vivem lotados: tenta todos; se todos falharem, espera e
-        // tenta de novo (10 s, depois 30 s), como o próprio Overpass recomenda.
+    /**
+     * Versão rápida para quem está esperando na tela (cadastro do admin): poucos metros em volta
+     * de um endereço, uma rodada só pelos servidores, sem esperas.
+     */
+    public List<Elemento> buscarPerto(double latitude, double longitude, int metros) {
+        String consulta = String.format(Locale.ROOT,
+                "[out:json][timeout:20];nwr[\"amenity\"~\"%s\"][\"name\"](around:%d,%.6f,%.6f);out center tags;",
+                TIPOS, metros, latitude, longitude);
+        return executar(httpRapido, consulta, new long[]{0});
+    }
+
+    private List<Elemento> executar(RestClient http, String consulta, long[] esperas) {
+        // Os servidores públicos vivem lotados: tenta todos; se todos falharem, espera e tenta de novo
         RuntimeException ultimoErro = null;
-        for (long espera : ESPERAS_SEGUNDOS) {
+        for (long espera : esperas) {
             if (espera > 0) {
                 log.info("Servidores Overpass ocupados; nova rodada em {} s", espera);
                 dormir(espera);

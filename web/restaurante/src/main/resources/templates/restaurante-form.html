@@ -8,11 +8,52 @@
   <a class="voltar" th:href="${id} ? @{/restaurantes/{id}(id=${id})} : @{/}">← Voltar</a>
   <h1 th:text="${id} ? 'Editar restaurante' : 'Cadastrar restaurante'">Cadastrar restaurante</h1>
 
-  <div class="form-com-mapa">
+  <!-- Passo 1 (só no cadastro): nome + endereço; a API procura o resto no OpenStreetMap -->
+  <section th:unless="${id}" class="caixa-pesquisa">
+    <h2>1. Pesquisar o estabelecimento</h2>
+    <p class="discreto">Digite o nome e o endereço. Vamos procurar no OpenStreetMap a localização, o tipo de comida
+      e o Instagram, e preencher o formulário para você conferir.</p>
+    <form method="get" th:action="@{/restaurantes/novo}" class="formulario pesquisa-restaurante" novalidate>
+      <label>Nome do estabelecimento
+        <input name="nome" th:value="${pNome}" required maxlength="120" autocomplete="off"
+               th:autofocus="${pNome == null}" placeholder="Ex.: Cantina Libanesa"
+               data-msg-obrigatorio="Digite o nome do estabelecimento">
+      </label>
+      <label>Endereço (com número e cidade)
+        <input name="endereco" th:value="${pEndereco}" required maxlength="255" autocomplete="off"
+               placeholder="Ex.: Rua Pernambuco, 682, Londrina"
+               data-msg-obrigatorio="Digite o endereço">
+      </label>
+      <div class="botoes">
+        <button type="submit" class="botao" data-carregando="Pesquisando…">Pesquisar</button>
+        <a th:unless="${mostrarCampos}" th:href="@{/restaurantes/novo(manual=true)}">ou preencher tudo à mão</a>
+      </div>
+    </form>
+    <p th:if="${erroPesquisa}" class="erro-geral" role="alert" th:text="${erroPesquisa}">Endereço não encontrado</p>
+
+    <!-- O que a pesquisa achou -->
+    <!-- Verde: achou o lugar; âmbar: só o endereço, ou ele já está cadastrado (atenção) -->
+    <div th:if="${pesquisa}" th:class="${pesquisa.encontrouEstabelecimento and pesquisa.jaCadastradoId == null}
+                                       ? 'resultado-pesquisa achou' : 'resultado-pesquisa atencao'">
+      <p th:each="a : ${pesquisa.avisos}" th:text="${a}">Encontramos...</p>
+      <p th:if="${pesquisa.jaCadastradoId}">
+        <a class="botao secundario" th:href="@{/restaurantes/{id}(id=${pesquisa.jaCadastradoId})}">Ver o restaurante já cadastrado</a>
+      </p>
+      <p th:if="${pesquisa.osmUrl}" class="discreto">
+        <a th:href="${pesquisa.osmUrl}" target="_blank" rel="noopener">Ver o lugar no OpenStreetMap</a>
+        (dados © colaboradores do OpenStreetMap, licença ODbL)
+      </p>
+    </div>
+  </section>
+
+  <h2 th:if="${id == null and mostrarCampos}">2. Conferir e salvar</h2>
+  <div class="form-com-mapa" th:if="${mostrarCampos}">
     <!-- th:object liga o formulário ao RestauranteForm; th:field="*{nome}" cria name, id e value -->
     <form method="post" th:action="${id} ? @{/restaurantes/{id}/editar(id=${id})} : @{/restaurantes}"
           th:object="${form}" class="formulario" novalidate>
       <p th:each="erro : ${#fields.globalErrors()}" class="erro-geral" role="alert" th:text="${erro}"></p>
+      <!-- Lugar do OpenStreetMap achado na pesquisa (vai escondido) -->
+      <input type="hidden" th:field="*{osmId}">
 
       <label>Nome <input th:field="*{nome}" required maxlength="120" data-msg-obrigatorio="Digite o nome do restaurante"></label>
       <small class="erro-campo" th:if="${#fields.hasErrors('nome')}" th:errors="*{nome}"></small>

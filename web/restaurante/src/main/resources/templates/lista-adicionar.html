@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmentos :: head('Adicionar à minha lista')}"></head>
+<body>
+<header th:replace="~{fragmentos :: topo}"></header>
+
+<main>
+  <a class="voltar" th:href="@{/lista}">← Minha lista</a>
+  <h1>Adicionar restaurante à minha lista</h1>
+  <p class="discreto">Digite o nome do estabelecimento e escolha <strong>Já fui</strong> ou <strong>Quero ir</strong>.</p>
+
+  <!-- GET: o nome digitado vai na URL (/lista/adicionar?nome=...) -->
+  <form class="filtros" method="get" th:action="@{/lista/adicionar}" role="search" novalidate>
+    <input type="search" name="nome" th:value="${nome}" autofocus autocomplete="off"
+           placeholder="Nome do restaurante, bar, café…" aria-label="Nome do estabelecimento"
+           required minlength="2" maxlength="100" data-msg-obrigatorio="Digite o nome do estabelecimento"
+           data-msg-curto="Digite pelo menos 2 letras do nome" data-erro-alvo="#erro-busca">
+    <button type="submit" class="botao">Buscar</button>
+  </form>
+  <!-- Erro da busca: preenchido pelo servidor (th:text) ou pelo app.js -->
+  <small id="erro-busca" class="erro-campo erro-busca" role="alert" th:text="${erro}"></small>
+
+  <th:block th:if="${resultados != null}">
+    <p class="discreto" th:if="${total > 0}"
+       th:text="${total > #lists.size(resultados)}
+                ? |Mostrando ${#lists.size(resultados)} de ${total} resultados. Digite mais do nome para achar mais rápido.|
+                : |${total} resultado(s)|">3 resultados</p>
+
+    <div class="resultados-adicionar">
+      <article th:each="r, it : ${resultados}" th:with="st=${meusStatus.get(r.id)}" class="cartao cartao-com-icone resultado">
+        <span th:replace="~{fragmentos :: iconeTipo(${r.tipoComida}, '')}"></span>
+        <div class="cartao-corpo">
+          <a class="titulo-resultado" th:href="@{/restaurantes/{id}(id=${r.id})}"><strong th:text="${r.nome}">Nome</strong></a>
+          <span class="discreto" th:text="${r.tipoComida.rotulo + ' · ' + r.endereco}">Tipo · Endereço</span>
+          <small th:if="${it.index < perto}" class="perto-de-voce">Perto de você</small>
+        </div>
+        <div class="acoes-resultado">
+          <!-- Já está na lista: mostra o status -->
+          <a th:if="${st}" th:class="'selo selo-' + ${st}" th:href="@{/restaurantes/{id}(id=${r.id})}"
+             th:text="|${st.rotulo} ✓|" title="Já está na sua lista">Já fui ✓</a>
+          <th:block th:unless="${st}">
+            <!-- "Já fui" leva à página do restaurante, onde a pessoa dá a nota -->
+            <a class="botao" th:href="@{/restaurantes/{id}(id=${r.id},status='JA_FUI')} + '#minha-lista'">Já fui</a>
+            <!-- "Quero ir" não precisa de mais nada: adiciona direto -->
+            <form method="post" th:action="@{/lista/adicionar}">
+              <input type="hidden" name="restauranteId" th:value="${r.id}">
+              <input type="hidden" name="nome" th:value="${nome}">
+              <button type="submit" class="botao secundario">Quero ir</button>
+            </form>
+          </th:block>
+        </div>
+      </article>
+    </div>
+
+    <div th:if="${#lists.isEmpty(resultados)}" class="vazio">
+      <p>Não encontramos "<strong th:text="${nome}">nome</strong>" no app.</p>
+      <p class="discreto">Confira a grafia ou tente só uma parte do nome (ex.: "Napoli" em vez de "Pizzaria Bella Napoli").
+        Os restaurantes são cadastrados pelo administrador; se o lugar ainda não existe aqui, peça para ele cadastrar.</p>
+    </div>
+  </th:block>
+</main>
+
+<div th:replace="~{fragmentos :: avisos}"></div>
+<th:block th:replace="~{fragmentos :: scripts}"></th:block>
+</body>
+</html>

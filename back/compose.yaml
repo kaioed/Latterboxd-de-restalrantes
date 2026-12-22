@@ -2,6 +2,10 @@
 # Subir:  docker compose up -d      Parar:  docker compose down
 # Os dados ficam no volume "dados-postgres" e sobrevivem ao "down"
 # (para apagar tudo: docker compose down -v).
+# Nome fixo do projeto: sem ele, o Compose usa o nome da pasta ("back") e não reconhece
+# o container "restaurantes-db" nem o volume "restaurantes_dados-postgres" já existentes.
+name: restaurantes
+
 services:
   postgres:
     # PostgreSQL 17 já com a extensão PostGIS (para buscas por distância no futuro)

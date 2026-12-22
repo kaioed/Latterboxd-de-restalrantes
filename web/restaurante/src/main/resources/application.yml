@@ -10,6 +10,10 @@ server:
     session:
       # Quanto tempo o login dura sem uso
       timeout: 8h
+      # Grava as sessões em disco quando o servidor para e as lê de volta ao subir:
+      # reiniciar o site (ou o devtools reiniciar sozinho ao salvar um arquivo) não desloga ninguém.
+      # Tudo o que fica na sessão precisa ser Serializable (veja Sessao, UsuarioResumo, Localizacao).
+      persistent: true
       # Identifica a sessão só pelo cookie (sem ";jsessionid=..." nos links,
       # que deixaria o id da sessão visível na URL)
       tracking-modes: cookie

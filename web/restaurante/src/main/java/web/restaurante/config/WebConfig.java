@@ -26,6 +26,8 @@ public class WebConfig implements WebMvcConfigurer {
         // Só o administrador
         registry.addInterceptor(adminInterceptor).addPathPatterns(
                 "/admin", "/admin/**",
-                "/restaurantes/*/excluir");
+                "/restaurantes/*/excluir",
+                // Cadastrar restaurante: a tela (GET /restaurantes/novo) e o envio (POST /restaurantes)
+                "/restaurantes/novo", "/restaurantes");
     }
 }

@@ -69,7 +69,7 @@
 
         <!-- Formulário para adicionar ou editar -->
         <th:block th:if="${@sessao.logado and mostrarFormulario}">
-          <h2 th:text="${item != null} ? 'Editar' : 'Adicionar à minha lista'">Adicionar à minha lista</h2>
+          <h2 id="minha-lista" th:text="${item != null} ? 'Editar' : 'Adicionar à minha lista'">Adicionar à minha lista</h2>
           <form method="post" th:action="@{/restaurantes/{id}/lista(id=${r.id})}" th:object="${avaliacao}"
                 class="formulario" data-avaliacao novalidate>
             <p th:each="erro : ${#fields.globalErrors()}" class="erro-geral" role="alert" th:text="${erro}"></p>

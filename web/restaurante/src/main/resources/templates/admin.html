@@ -5,7 +5,12 @@
 <header th:replace="~{fragmentos :: topo}"></header>
 
 <main>
-  <h1>Painel do administrador</h1>
+  <div class="cabecalho-tela">
+    <h1>Painel do administrador</h1>
+    <div class="botoes">
+      <a class="botao" th:href="@{/restaurantes/novo}">+ Cadastrar restaurante</a>
+    </div>
+  </div>
   <p class="discreto">Só você vê esta página. Para editar um restaurante, abra-o e clique em Editar.</p>
 
   <section class="painel">
@@ -61,7 +66,10 @@
   </section>
 
   <section class="painel">
-    <h2 th:text="|Restaurantes (${#lists.size(restaurantes)})|">Restaurantes</h2>
+    <div class="cabecalho-tela">
+      <h2 th:text="|Restaurantes (${#lists.size(restaurantes)})|">Restaurantes</h2>
+      <a class="botao secundario pequeno" th:href="@{/restaurantes/novo}">+ Cadastrar restaurante</a>
+    </div>
     <div class="tabela-rolavel">
       <table class="tabela">
         <thead><tr><th>Nome</th><th>Tipo</th><th>Cadastrado por</th><th></th></tr></thead>

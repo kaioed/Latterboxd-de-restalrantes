@@ -15,6 +15,8 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import web.restaurante.client.ApiClient;
 import web.restaurante.client.ApiException;
 import web.restaurante.dto.ListaItemResponse;
+import web.restaurante.dto.PesquisaRestaurante;
+import web.restaurante.dto.StatusLista;
 import web.restaurante.dto.RestauranteResponse;
 import web.restaurante.form.AvaliacaoForm;
 import web.restaurante.form.RestauranteForm;
@@ -37,10 +39,16 @@ public class RestauranteController {
 
     // ---------- Detalhe ----------
 
+    // ?status=JA_FUI: vem da tela "Adicionar à minha lista", já deixa "Já fui" marcado no formulário
     @GetMapping("/{id}")
-    public String detalhe(@PathVariable Long id, @RequestParam(defaultValue = "false") boolean editar, Model model) {
+    public String detalhe(@PathVariable Long id, @RequestParam(defaultValue = "false") boolean editar,
+                          @RequestParam(required = false) StatusLista status, Model model) {
         ListaItemResponse item = meuItem(id);
-        model.addAttribute("avaliacao", AvaliacaoForm.de(item));
+        AvaliacaoForm avaliacao = AvaliacaoForm.de(item);
+        if (item == null && status != null) {
+            avaliacao.setStatus(status);
+        }
+        model.addAttribute("avaliacao", avaliacao);
         montarDetalhe(model, api.buscarRestaurante(id), item, editar || item == null);
         return "restaurante";
     }
@@ -96,17 +104,53 @@ public class RestauranteController {
                 .findFirst().orElse(null);
     }
 
-    // ---------- Cadastrar ----------
+    // ---------- Cadastrar (só o admin: veja WebConfig) ----------
 
+    /**
+     * Passo 1: o admin digita nome e endereço e clica em "Pesquisar" (GET com ?nome=&endereco=).
+     * Passo 2: a API procura o resto no OpenStreetMap e o formulário completo aparece preenchido,
+     * para ele conferir e salvar. Com ?manual=true, o formulário aparece vazio (sem pesquisar).
+     */
     @GetMapping("/novo")
-    public String novo(Model model) {
-        model.addAttribute("form", new RestauranteForm());
+    public String novo(@RequestParam(required = false) String nome,
+                       @RequestParam(required = false) String endereco,
+                       @RequestParam(defaultValue = "false") boolean manual, Model model) {
+        RestauranteForm form = new RestauranteForm();
+        boolean pesquisou = nome != null || endereco != null;
+        model.addAttribute("pNome", nome);
+        model.addAttribute("pEndereco", endereco);
+        if (pesquisou) {
+            String n = nome == null ? "" : nome.trim();
+            String e = endereco == null ? "" : endereco.trim();
+            form.setNome(n);
+            form.setEndereco(e);
+            // Mesma regra do formulário no navegador: sem nome ou endereço, nem chama a API
+            if (n.isEmpty() || e.isEmpty() || n.length() > 120 || e.length() > 255) {
+                model.addAttribute("erroPesquisa", n.isEmpty() || e.isEmpty()
+                        ? "Digite o nome e o endereço para pesquisar" : "Nome ou endereço longo demais");
+            } else {
+                try {
+                    PesquisaRestaurante p = api.pesquisarRestaurante(n, e);
+                    form = RestauranteForm.de(p);
+                    model.addAttribute("pesquisa", p);
+                } catch (ApiException ex) {
+                    if (!ex.isErroDoFormulario()) {
+                        throw ex;
+                    }
+                    // Ex.: endereço não encontrado. O formulário aparece para preencher à mão.
+                    model.addAttribute("erroPesquisa", ex.getMessage());
+                }
+            }
+        }
+        model.addAttribute("form", form);
+        model.addAttribute("mostrarCampos", pesquisou || manual);
         return "restaurante-form";
     }
 
     @PostMapping
     public String criar(@Valid @ModelAttribute("form") RestauranteForm form, BindingResult erros,
-                        RedirectAttributes redirect) {
+                        Model model, RedirectAttributes redirect) {
+        model.addAttribute("mostrarCampos", true);
         if (erros.hasErrors()) {
             return "restaurante-form";
         }
@@ -129,6 +173,7 @@ public class RestauranteController {
     public String editar(@PathVariable Long id, Model model) {
         model.addAttribute("form", RestauranteForm.de(api.buscarRestaurante(id)));
         model.addAttribute("id", id);
+        model.addAttribute("mostrarCampos", true);
         return "restaurante-form";
     }
 
@@ -136,6 +181,7 @@ public class RestauranteController {
     public String atualizar(@PathVariable Long id, @Valid @ModelAttribute("form") RestauranteForm form,
                             BindingResult erros, Model model, RedirectAttributes redirect) {
         model.addAttribute("id", id);
+        model.addAttribute("mostrarCampos", true);
         if (erros.hasErrors()) {
             return "restaurante-form";
         }

@@ -8,6 +8,7 @@ import app.lista.restaurantes.entity.TipoComida;
 import app.lista.restaurantes.entity.Usuario;
 import app.lista.restaurantes.exception.AcessoNegadoException;
 import app.lista.restaurantes.exception.RecursoNaoEncontradoException;
+import app.lista.restaurantes.exception.RegraNegocioException;
 import app.lista.restaurantes.geo.Distancia;
 import app.lista.restaurantes.repository.RestauranteFiltros;
 import app.lista.restaurantes.repository.RestauranteRepository;
@@ -64,10 +65,19 @@ public class RestauranteService {
         return RestauranteResponse.de(buscarEntidade(id));
     }
 
+    /** Só o admin cadastra (SecurityConfig). Usuários comuns só adicionam restaurantes existentes à lista. */
     @Transactional
     public RestauranteResponse criar(RestauranteRequest dados, Long usuarioId) {
         Restaurante r = new Restaurante();
         copiarDados(dados, r);
+        if (dados.osmId() != null && !dados.osmId().isBlank()) {
+            // Dados vieram da pesquisa no OpenStreetMap: guarda de qual lugar, e dá o crédito ao OSM
+            repository.findByOsmId(dados.osmId()).ifPresent(existente -> {
+                throw new RegraNegocioException("Este estabelecimento já está cadastrado: \"" + existente.getNome() + "\"");
+            });
+            r.setOsmId(dados.osmId());
+            r.setOrigem(OrigemRestaurante.OSM);
+        }
         r.setCriadoPor(buscarUsuario(usuarioId));
         return RestauranteResponse.de(repository.save(r));
     }

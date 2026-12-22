@@ -9,7 +9,9 @@
     <h1>Restaurantes</h1>
     <div class="botoes">
       <a class="botao secundario" th:href="${perto} ? @{/mapa(todos=1)} : @{/mapa(todos=1,alcance='todos')}">Ver no mapa</a>
-      <a th:if="${@sessao.logado}" class="botao" th:href="@{/restaurantes/novo}">+ Cadastrar restaurante</a>
+      <!-- Usuário comum adiciona um restaurante existente à lista; só o admin cadastra novos -->
+      <a th:if="${@sessao.admin}" class="botao" th:href="@{/restaurantes/novo}">+ Cadastrar restaurante</a>
+      <a th:unless="${@sessao.admin}" class="botao" th:href="@{/lista/adicionar}">+ Adicionar à minha lista</a>
     </div>
   </div>
 

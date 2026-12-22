@@ -7,6 +7,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
+import web.restaurante.dto.PesquisaRestaurante;
 import web.restaurante.dto.RestauranteResponse;
 import web.restaurante.dto.TipoComida;
 
@@ -42,6 +43,27 @@ public class RestauranteForm {
     @DecimalMin(value = "-180", message = "A longitude deve estar entre -180 e 180")
     @DecimalMax(value = "180", message = "A longitude deve estar entre -180 e 180")
     private Double longitude;
+
+    /**
+     * Preenchido pela pesquisa do admin quando o lugar foi achado no OpenStreetMap ("node/123").
+     * Vai escondido no formulário; a API guarda para não importar o mesmo lugar de novo.
+     */
+    @Pattern(regexp = "(node|way|relation)/\\d{1,19}", message = "Identificador do OpenStreetMap inválido")
+    private String osmId;
+
+    /** Preenche o formulário com o resultado da pesquisa no OpenStreetMap. */
+    public static RestauranteForm de(PesquisaRestaurante p) {
+        RestauranteForm f = new RestauranteForm();
+        f.setNome(p.nome());
+        f.setEndereco(p.endereco());
+        f.setTipoComida(p.tipoComida());
+        f.setInstagram(p.instagram());
+        f.setLatitude(p.latitude());
+        f.setLongitude(p.longitude());
+        // Se já está cadastrado, não manda o osmId (a API recusaria): o admin decide o que fazer
+        f.setOsmId(p.jaCadastradoId() == null ? p.osmId() : null);
+        return f;
+    }
 
     /** Preenche o formulário com o que já está salvo (tela de editar). */
     public static RestauranteForm de(RestauranteResponse r) {

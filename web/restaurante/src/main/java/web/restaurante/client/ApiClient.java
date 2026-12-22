@@ -13,6 +13,7 @@ import web.restaurante.dto.ListaItemAtualizacaoRequest;
 import web.restaurante.dto.Localizacao;
 import web.restaurante.dto.ZonaAdmin;
 import web.restaurante.dto.ListaItemRequest;
+import web.restaurante.dto.PesquisaRestaurante;
 import web.restaurante.dto.ListaItemResponse;
 import web.restaurante.dto.PaginaResponse;
 import web.restaurante.dto.PerfilResponse;
@@ -98,6 +99,13 @@ public class ApiClient {
 
     public List<ZonaAdmin> adminZonas() {
         return enviar(api.get().uri("/admin/zonas"), new ParameterizedTypeReference<>() {});
+    }
+
+    /** Admin: descobre no OpenStreetMap o resto dos dados de um restaurante a partir do nome e do endereço. */
+    public PesquisaRestaurante pesquisarRestaurante(String nome, String endereco) {
+        return enviar(api.get().uri(u -> u.path("/admin/restaurantes/pesquisa")
+                .queryParam("nome", nome).queryParam("endereco", endereco)
+                .build()), new ParameterizedTypeReference<>() {});
     }
 
     public void adminImportarZona(Long id) {

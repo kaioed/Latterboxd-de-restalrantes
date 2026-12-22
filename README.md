@@ -7,13 +7,13 @@ A social app for keeping track of restaurants: mark the places you **have been**
 ## Features
 
 - **Accounts**: sign up, log in (JWT), and reset a forgotten password by email (single-use link, valid for 30 minutes).
-- **Your list**: add a restaurant as *Já fui* (with rating, comment and visit date) or *Quero ir*.
+- **Your list**: type the name of a place to find it and add it as *Já fui* (with rating, comment and visit date) or *Quero ir*. Regular users do not create restaurants; they pick from the ones in the app.
 - **Explore**: search restaurants by name and filter by food type using icon chips (pizza, sushi, beer, ...).
 - **Map**: full-screen map with drop-shaped pins showing the food-type icon, colored by status. Search and filters run in the browser, with no page reload.
 - **Location by radius**: each user sets their city (or browser geolocation), and the app shows restaurants within 20 km. Coordinates are stored rounded to about 1 km for privacy.
 - **OpenStreetMap import**: when a user is in a region with no data yet, the API imports the 50 best-known restaurants of that area in the background. It uses Overpass, ranks results by how complete their OSM data is, and retries on failure.
 - **Social**: follow other users, see their lists and a feed of their activity.
-- **Admin**: one admin account, defined in a local `.env` file. The admin can delete users and restaurants and see or re-run imports.
+- **Admin**: one admin account, defined in a local `.env` file. Only the admin registers restaurants: they type the name and address, and the app looks up the rest on OpenStreetMap (location, food type, Instagram) and fills the form for review. The admin can also delete users and restaurants and see or re-run imports.
 - **Validation on both sides**: forms are checked in the browser (red messages) and again on the server (Bean Validation) before any API call.
 
 ## Architecture
@@ -39,6 +39,9 @@ Tech stack: Java 27, Spring Boot 4.2, Maven (wrapper included), PostgreSQL 17 wi
 - Optional: a Gmail account with an **app password** to send password-reset emails
 
 ## Getting started
+
+> All commands below start from the **repository root** (the folder that contains `back/` and `web/`).
+> If your terminal is somewhere else, for example inside `web/restaurante`, go back to the root first (`cd ../..`).
 
 ### 1. Start the database
 
@@ -149,11 +152,12 @@ web/restaurante/
 | `POST /auth/esqueci-senha`, `POST /auth/redefinir-senha` | Request and complete a password reset. |
 | `PUT /me/localizacao`, `PUT /me/localizacao/cidade` | Set location by coordinates or by city and state. |
 | `GET /restaurantes?tipo&busca&lat&lng&raioKm` | List or search, optionally within a radius. |
-| `GET/POST/PUT/DELETE /restaurantes/{id}` | Restaurant details and editing. Delete is admin only. |
+| `GET /restaurantes/{id}`, `POST /restaurantes`, `PUT/DELETE /restaurantes/{id}` | Details, create, edit, delete. Create and delete are admin only. |
 | `GET/POST/PUT/DELETE /me/lista` | Your list items. |
 | `GET /usuarios`, `/usuarios/{id}`, `/usuarios/{id}/lista` | Find people and see their lists. |
 | `POST/DELETE /usuarios/{id}/seguir` | Follow and unfollow. |
 | `GET /feed` | Activity of the people you follow. |
+| `GET /admin/restaurantes/pesquisa?nome&endereco` | Admin only: looks up a restaurant on OpenStreetMap from its name and address. Saves nothing. |
 | `/admin/usuarios`, `/admin/zonas`, `/admin/zonas/{id}/importar` | Admin only. |
 
 Public routes: `POST /auth/**`, `GET /restaurantes/**`, `GET /usuarios/**` and the Swagger docs. Everything else needs an `Authorization: Bearer <token>` header. See Swagger for the full request and response formats.

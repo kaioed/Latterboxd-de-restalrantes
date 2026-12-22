@@ -168,7 +168,7 @@ public class ImportadorOsm {
         return p;
     }
 
-    private static String osmId(Elemento e) {
+    static String osmId(Elemento e) {
         return e.type() + "/" + e.id();
     }
 
@@ -193,7 +193,7 @@ public class ImportadorOsm {
     }
 
     /** "Rua X, 123 - Centro, Londrina", com o que o OSM tiver. */
-    private static String endereco(Elemento e) {
+    static String endereco(Elemento e) {
         StringBuilder sb = new StringBuilder();
         if (e.tag("addr:street") != null) {
             sb.append(e.tag("addr:street"));
@@ -229,7 +229,7 @@ public class ImportadorOsm {
         return TipoComida.OUTRO;
     }
 
-    private static String instagram(Elemento e) {
+    static String instagram(Elemento e) {
         String valor = e.tag("contact:instagram") != null ? e.tag("contact:instagram") : e.tag("instagram");
         try {
             return InstagramUtil.normalizar(valor);
@@ -238,7 +238,7 @@ public class ImportadorOsm {
         }
     }
 
-    private static String normalizar(String s) {
+    static String normalizar(String s) {
         return Normalizer.normalize(s, Normalizer.Form.NFD).replaceAll("\\p{M}", "")
                 .toLowerCase(Locale.ROOT).trim();
     }

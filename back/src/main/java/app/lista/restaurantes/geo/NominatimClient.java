@@ -1,6 +1,7 @@
 package app.lista.restaurantes.geo;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpHeaders;
@@ -19,6 +20,7 @@ import java.util.Optional;
  * Nominatim: o "geocodificador" do OpenStreetMap.
  * - reverso: coordenada -> "Cambé/PR"
  * - busca:   "Cambé", "PR" -> coordenada
+ * - pesquisar: texto livre ("Bar do Zé, Rua X 100, Londrina") -> lugares, com as tags do OSM
  * Regras de uso do servidor público: no máximo 1 requisição por segundo e um User-Agent
  * que identifique o app (https://operations.osmfoundation.org/policies/nominatim/).
  */
@@ -75,6 +77,42 @@ public class NominatimClient {
         Resposta x = r.getFirst();
         String nome = x.address() != null ? nomeDaCidade(x.address()) : cidade + "/" + uf;
         return Optional.of(new Lugar(Double.parseDouble(x.lat()), Double.parseDouble(x.lon()), nome));
+    }
+
+    /**
+     * Um resultado da pesquisa livre. categoria/tipo dizem o que é ("amenity"/"restaurant",
+     * "highway"/"residential" para uma rua...); tags extras trazem cuisine, website, instagram etc.
+     */
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record Resultado(
+            String lat, String lon, String name,
+            @JsonProperty("category") String categoria,
+            @JsonProperty("type") String tipo,
+            @JsonProperty("osm_type") String osmTipo,
+            @JsonProperty("osm_id") Long osmNumero,
+            @JsonProperty("display_name") String nomeCompleto,
+            Map<String, String> extratags) {
+
+        public double latitude() {
+            return Double.parseDouble(lat);
+        }
+
+        public double longitude() {
+            return Double.parseDouble(lon);
+        }
+    }
+
+    /** Pesquisa livre no Brasil (nome de estabelecimento, endereço...). Até "limite" resultados. */
+    public List<Resultado> pesquisar(String texto, int limite) {
+        esperarVez();
+        List<Resultado> r = http.get().uri(u -> u.path("/search")
+                        .queryParam("format", "jsonv2")
+                        .queryParam("q", texto)
+                        .queryParam("countrycodes", "br")
+                        .queryParam("extratags", 1)
+                        .queryParam("limit", limite).build())
+                .retrieve().body(new ParameterizedTypeReference<>() {});
+        return r == null ? List.of() : r.stream().filter(x -> x.lat() != null && x.lon() != null).toList();
     }
 
     /** "Cambé" + "BR-PR" -> "Cambé/PR". */
