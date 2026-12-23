@@ -41,7 +41,7 @@ public class EmailService {
         String texto = """
                 Olá, %s!
 
-                Recebemos um pedido para trocar a senha da sua conta na Lista de Restaurantes.
+                Recebemos um pedido para trocar a senha da sua conta no Mordida.
                 Para criar uma senha nova, abra o link abaixo (ele vale por %d minutos e só pode ser usado uma vez):
 
                 %s
@@ -59,7 +59,7 @@ public class EmailService {
         SimpleMailMessage msg = new SimpleMailMessage();
         msg.setFrom(remetente);
         msg.setTo(para);
-        msg.setSubject("Trocar sua senha - Lista de Restaurantes");
+        msg.setSubject("Trocar sua senha - Mordida");
         msg.setText(texto);
         try {
             mailSender.getObject().send(msg);

@@ -24,7 +24,7 @@ import java.util.Locale;
 
 /**
  * Guarda onde o usuário está e, se for uma região nova, manda popular os restaurantes dela.
- * "Região" aqui é um círculo de raio fixo (20 km): Cambé e Londrina caem no mesmo círculo.
+ * "Região" aqui é um círculo de raio fixo (app.localizacao.raio-km, hoje 10 km) em volta da pessoa.
  */
 @Slf4j
 @Service
@@ -37,14 +37,14 @@ public class LocalizacaoService {
     private final ImportadorOsm importador;
     private final TransactionTemplate transacao;
 
-    @Value("${app.localizacao.raio-km:20}")
+    @Value("${app.localizacao.raio-km:10}")
     private int raioKm;
 
     /**
      * Se já existe uma zona com centro a menos desta distância, o usuário está coberto
-     * por ela e não criamos outra (raio de 20 km - margem de 5 km).
+     * por ela e não criamos outra (raio de 10 km - margem de 3 km).
      */
-    @Value("${app.localizacao.cobertura-km:15}")
+    @Value("${app.localizacao.cobertura-km:7}")
     private int coberturaKm;
 
     public int getRaioKm() {

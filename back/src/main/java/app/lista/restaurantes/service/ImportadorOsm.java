@@ -31,7 +31,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Popula uma zona (círculo de 20 km) com restaurantes do OpenStreetMap.
+ * Popula uma zona (círculo de app.localizacao.raio-km, hoje 10 km) com restaurantes do OpenStreetMap.
  *
  * O OSM não tem nota nem popularidade. Para chegar perto de "os mais famosos", damos
  * pontos para quem é mais bem documentado (tem página na Wikipédia/Wikidata, site,

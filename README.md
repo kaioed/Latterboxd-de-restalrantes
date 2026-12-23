@@ -1,4 +1,4 @@
-# Lista de Restaurantes
+# Mordida
 
 A social app for keeping track of restaurants: mark the places you **have been** ("Já fui") or **want to go** ("Quero ir"), rate them, follow friends and see what they are marking in a feed. Restaurants near you are imported automatically from OpenStreetMap and shown on a map.
 
@@ -7,11 +7,11 @@ A social app for keeping track of restaurants: mark the places you **have been**
 ## Features
 
 - **Accounts**: sign up, log in (JWT), and reset a forgotten password by email (single-use link, valid for 30 minutes).
-- **Your list**: type the name of a place and suggestions appear as you type, closest first. Add it as *Já fui* (rate it by clicking 1 to 5 stars, plus an optional comment) or *Quero ir*. Regular users do not create restaurants; they pick from the ones in the app.
+- **Your list**: type the name of a place and suggestions appear as you type, closest first. Add it as *Já fui* (rate it by clicking 1 to 5 stars, plus an optional comment) or *Quero ir*. Regular do not create restaurants; they pick from the ones in the app.
 - **Forgiving search**: searching by name ignores upper/lower case and accents and tolerates small typos ("bolsole" finds "Boussolé", "cafe do alemao" finds "Café do Alemão"). This runs in PostgreSQL with the `unaccent` and `pg_trgm` extensions.
 - **Explore**: search restaurants by name and filter by food type using icon chips (pizza, sushi, beer, ...). Tabs, chips and the search box update the results without reloading the page, and the URL follows along, so refresh, links and the back button still work.
 - **Map**: full-screen map with drop-shaped pins showing the food-type icon, colored by status. Search and filters run in the browser, with no page reload.
-- **Location by radius**: each user sets their city (or browser geolocation), and the app shows restaurants within 20 km. Coordinates are stored rounded to about 1 km for privacy.
+- **Location by radius**: each user sets their city (or browser geolocation), and the app shows restaurants within 10 km. Coordinates are stored rounded to about 1 km for privacy.
 - **OpenStreetMap import**: when a user is in a region with no data yet, the API imports the 50 best-known restaurants of that area in the background. It uses Overpass, ranks results by how complete their OSM data is, and retries on failure.
 - **Social**: follow other users, see their lists and a feed of their activity.
 - **Admin**: one admin account, defined in a local `.env` file. Only the admin registers restaurants: they type the name and address, and the app looks up the rest on OpenStreetMap (location, food type, Instagram) and fills the form for review. The admin can also delete users and restaurants and see or re-run imports.

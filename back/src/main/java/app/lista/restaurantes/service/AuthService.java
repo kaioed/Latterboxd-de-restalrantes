@@ -37,7 +37,7 @@ public class AuthService {
      */
     private volatile String hashFalso;
 
-    @Value("${app.localizacao.raio-km:20}")
+    @Value("${app.localizacao.raio-km:10}")
     private int raioKm;
 
     @Transactional

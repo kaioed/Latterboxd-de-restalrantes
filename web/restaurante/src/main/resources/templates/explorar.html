@@ -18,7 +18,7 @@
     </div>
   </div>
 
-  <!-- Perto de mim (raio de 20 km) ou todos os restaurantes do app -->
+  <!-- Perto de mim (raio de 10 km) ou todos os restaurantes do app -->
   <div class="filtros" th:with="local=${@sessao.localizacao}">
     <div class="abas" th:if="${local}">
       <a th:href="@{/}" th:classappend="${perto} ? 'ativa'" th:text="|Perto de mim (${local.raioKm} km)|">Perto de mim</a>

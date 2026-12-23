@@ -5,7 +5,7 @@
 <head th:fragment="head(titulo)">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title th:text="${titulo} + ' · Lista de Restaurantes'">Lista de Restaurantes</title>
+  <title th:text="${titulo} + ' · Mordida'">Mordida</title>
   <!-- Leaflet (mapa). O "integrity" garante que o arquivo baixado não foi alterado. -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
         integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
@@ -35,7 +35,7 @@
   <!-- No topo (34px) basta a de 96px, 3x mais leve; a grande do login (84px) usa a de 192px -->
   <img th:src="${#strings.contains(classe, 'grande')} ? @{/img/marca/logo-192.png} : @{/img/marca/logo-96.png}"
        th:class="|brand-logo ${classe}|" alt="" width="34" height="34" decoding="async">
-  <span th:if="${comNome}" class="brand-nome">Lista de Restaurantes</span>
+  <span th:if="${comNome}" class="brand-nome">Mordida</span>
 </th:block>
 
 <!-- Logo grande no alto das telas de entrar, criar conta, senha e localização -->
@@ -56,7 +56,7 @@
 
 <!-- Topo com o menu. @sessao é o bean Sessao: mostra links diferentes para quem está logado. -->
 <header th:fragment="topo" class="topo" th:with="eu=${@sessao.usuarioLogado}">
-  <a class="brand" th:href="@{/}" aria-label="Lista de Restaurantes: página inicial">
+  <a class="brand" th:href="@{/}" aria-label="Mordida: página inicial">
     <th:block th:replace="~{fragmentos :: brandLogo('', true)}"></th:block>
   </a>
   <nav id="menu" aria-label="Menu principal">

@@ -1,6 +1,6 @@
 {
-  "name": "Lista de Restaurantes",
-  "short_name": "Restaurantes",
+  "name": "Mordida",
+  "short_name": "Mordida",
   "description": "Seu diário de restaurantes",
   "start_url": "/",
   "display": "standalone",

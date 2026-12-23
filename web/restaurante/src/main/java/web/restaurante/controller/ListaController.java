@@ -107,7 +107,7 @@ public class ListaController {
 
     /**
      * Uma opção da busca, no formato que a página (Thymeleaf) e o app.js (JSON) usam.
-     * perto: dentro do raio do usuário (20 km).
+     * perto: dentro do raio do usuário (10 km).
      */
     public record Opcao(Long id, String nome, String endereco, TipoComida tipoComida, String tipoRotulo,
                         Double distanciaKm, boolean perto, StatusLista status, String statusRotulo) {

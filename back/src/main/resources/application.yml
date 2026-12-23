@@ -64,16 +64,17 @@ app:
   # Endereço do site (front-end). Usado para montar o link do e-mail de troca de senha.
   front-url: ${FRONT_URL:http://localhost:8081}
   email:
-    remetente: ${MAIL_REMETENTE:Lista de Restaurantes <nao-responda@restaurantes.local>}
+    remetente: ${MAIL_REMETENTE:Mordida <nao-responda@restaurantes.local>}
   # "Restaurantes perto de mim": raio em volta do usuário. Uma região nova só é
-  # importada se não houver outra zona com centro a menos de cobertura-km.
+  # importada se não houver outra zona com centro a menos de cobertura-km
+  # (raio menos uma margem de 3 km, para o círculo do usuário ficar quase todo coberto).
   localizacao:
-    raio-km: 20
-    cobertura-km: 15
+    raio-km: 10
+    cobertura-km: 7
   # OpenStreetMap: de onde vêm a cidade do usuário e os restaurantes importados.
   osm:
     # Os servidores do OSM exigem que o app se identifique
-    user-agent: ListaDeRestaurantes/1.0 (projeto de estudo)
+    user-agent: Mordida/1.0 (projeto de estudo)
     nominatim-url: https://nominatim.openstreetmap.org
     overpass-urls:
       - https://overpass-api.de/api/interpreter

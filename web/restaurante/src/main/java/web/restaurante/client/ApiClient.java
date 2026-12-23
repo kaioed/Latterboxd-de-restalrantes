@@ -235,7 +235,7 @@ public class ApiClient {
                 }
                 // Sem o JSON de erro da nossa API: provavelmente outro programa está nesse endereço
                 String mensagem = erro != null && erro.mensagem() != null ? erro.mensagem()
-                        : "Erro " + status + ": a resposta não veio da API da Lista de Restaurantes. "
+                        : "Erro " + status + ": a resposta não veio da API do Mordida. "
                           + "Confira se ela está rodando e se api.url aponta para ela.";
                 throw new ApiException(status, mensagem, erro != null ? erro.campos() : null);
             }

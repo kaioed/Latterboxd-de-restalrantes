@@ -9,7 +9,7 @@
     <div th:replace="~{fragmentos :: marcaLogin}"></div>
     <h1>Onde você está?</h1>
     <p class="discreto centro">
-      Mostramos os restaurantes num raio de 20 km de você.
+      Mostramos os restaurantes num raio de 10 km de você.
       Guardamos só a sua região (com precisão de ~1 km), nunca o endereço exato.
     </p>
     <p th:if="${local}" class="caixa-ok">Agora: <strong th:text="${local.cidade}">Cambé/PR</strong></p>

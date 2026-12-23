@@ -3,7 +3,7 @@
 
 const CENTRO_PADRAO = [-14.235, -51.925]; // centro do Brasil, quando não há pinos
 const ZOOM_PADRAO = 4;
-// Região do usuário: o mapa abre no centro da cidade (zoom 13), não nos 20 km inteiros.
+// Região do usuário: o mapa abre no centro da cidade (zoom 13), não no raio inteiro.
 // Ao filtrar, enquadra só os pinos até NUCLEO_KM do centro e nunca afasta além de ZOOM_MINIMO_CIDADE.
 const ZOOM_CIDADE = 13;
 const ZOOM_MINIMO_CIDADE = 12;
