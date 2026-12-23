@@ -398,7 +398,9 @@ function cartaoOpcao(o, texto, { sprite, base }) {
     const form = elemento('form');
     form.method = 'post';
     form.action = `${base}lista/adicionar`;
-    for (const [nome, valor] of [['restauranteId', o.id], ['nome', texto]]) {
+    // _csrf: o mesmo token que o servidor põe nos formulários dele (vem do <meta name="csrf">)
+    const csrf = document.querySelector('meta[name="csrf"]')?.content ?? '';
+    for (const [nome, valor] of [['restauranteId', o.id], ['nome', texto], ['_csrf', csrf]]) {
       const campo = elemento('input');
       campo.type = 'hidden';
       campo.name = nome;

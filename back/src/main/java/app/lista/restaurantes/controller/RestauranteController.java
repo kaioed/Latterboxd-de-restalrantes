@@ -47,6 +47,11 @@ public class RestauranteController {
         if (raioKm != null && (raioKm <= 0 || raioKm > 100)) {
             throw new RegraNegocioException("raioKm deve estar entre 0 e 100");
         }
+        conferirBusca(busca);
+        conferirCoordenadas(lat, lng);
+        if (raioKm != null && lat == null) {
+            throw new RegraNegocioException("raioKm precisa de lat e lng");
+        }
         return service.listar(tipo, busca, lat, lng, raioKm);
     }
 
@@ -58,13 +63,28 @@ public class RestauranteController {
                                                        @RequestParam(required = false) Double lat,
                                                        @RequestParam(required = false) Double lng,
                                                        @RequestParam(defaultValue = "8") int limite) {
-        if (q.length() > 100) {
-            throw new RegraNegocioException("Texto da busca longo demais");
-        }
+        conferirBusca(q);
+        conferirCoordenadas(lat, lng);
         if (limite < 1 || limite > 30) {
             throw new RegraNegocioException("limite deve estar entre 1 e 30");
         }
         return service.sugestoes(q, lat, lng, limite);
+    }
+
+    private static void conferirBusca(String busca) {
+        if (busca != null && busca.length() > 100) {
+            throw new RegraNegocioException("Texto da busca longo demais (máximo 100 caracteres)");
+        }
+    }
+
+    /** lat e lng vêm juntas ou nenhuma, e dentro do mapa (antes, só uma delas era ignorada em silêncio). */
+    private static void conferirCoordenadas(Double lat, Double lng) {
+        if ((lat == null) != (lng == null)) {
+            throw new RegraNegocioException("Informe lat e lng juntas");
+        }
+        if (lat != null && (!Double.isFinite(lat) || !Double.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180)) {
+            throw new RegraNegocioException("lat deve estar entre -90 e 90, e lng entre -180 e 180");
+        }
     }
 
     @GetMapping("/{id}")

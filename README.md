@@ -7,13 +7,17 @@ A social app for keeping track of restaurants: mark the places you **have been**
 ## Features
 
 - **Accounts**: sign up, log in (JWT), and reset a forgotten password by email (single-use link, valid for 30 minutes).
-- **Your list**: type the name of a place to find it and add it as *Já fui* (with rating, comment and visit date) or *Quero ir*. Regular users do not create restaurants; they pick from the ones in the app.
-- **Explore**: search restaurants by name and filter by food type using icon chips (pizza, sushi, beer, ...).
+- **Your list**: type the name of a place and suggestions appear as you type, closest first. Add it as *Já fui* (rate it by clicking 1 to 5 stars, plus an optional comment) or *Quero ir*. Regular users do not create restaurants; they pick from the ones in the app.
+- **Forgiving search**: searching by name ignores upper/lower case and accents and tolerates small typos ("bolsole" finds "Boussolé", "cafe do alemao" finds "Café do Alemão"). This runs in PostgreSQL with the `unaccent` and `pg_trgm` extensions.
+- **Explore**: search restaurants by name and filter by food type using icon chips (pizza, sushi, beer, ...). Tabs, chips and the search box update the results without reloading the page, and the URL follows along, so refresh, links and the back button still work.
 - **Map**: full-screen map with drop-shaped pins showing the food-type icon, colored by status. Search and filters run in the browser, with no page reload.
 - **Location by radius**: each user sets their city (or browser geolocation), and the app shows restaurants within 20 km. Coordinates are stored rounded to about 1 km for privacy.
 - **OpenStreetMap import**: when a user is in a region with no data yet, the API imports the 50 best-known restaurants of that area in the background. It uses Overpass, ranks results by how complete their OSM data is, and retries on failure.
 - **Social**: follow other users, see their lists and a feed of their activity.
 - **Admin**: one admin account, defined in a local `.env` file. Only the admin registers restaurants: they type the name and address, and the app looks up the rest on OpenStreetMap (location, food type, Instagram) and fills the form for review. The admin can also delete users and restaurants and see or re-run imports.
+- **Stays logged in**: the website session survives an app restart, so refreshing the page does not log you out. Log out from your own profile page.
+- **Design**: dark theme (`#0D0D0D` background, red `#E62E2D` accents, cream text), the app logo in the header, login screens, favicon and web app manifest, Plus Jakarta Sans and Inter fonts, card hover effects, a poster grid for lists, skeleton loaders and a floating "+ Avaliar restaurante" button.
+- **Fast static files**: CSS, JS, fonts and images get a content hash in their URL (`estilo-3f9a….css`) and are cached by the browser for 7 days. A changed file gets a new URL, so users never see stale styles. Fonts are self-hosted and preloaded.
 - **Validation on both sides**: forms are checked in the browser (red messages) and again on the server (Bean Validation) before any API call.
 
 ## Architecture
@@ -64,7 +68,10 @@ Edit `back/.env`. It is listed in `.gitignore`, so it never leaves your machine.
 | Variable | Required | Description |
 |---|---|---|
 | `ADMIN_EMAIL`, `ADMIN_SENHA`, `ADMIN_NOME` | yes | The admin account, created or updated at startup. Password of at least 12 characters. |
-| `JWT_SEGREDO` | in production | Key that signs tokens, at least 32 characters (`openssl rand -base64 48`). A development default is used if empty. |
+| `JWT_SEGREDO` | in production | Key that signs tokens, at least 32 characters (`openssl rand -base64 48`). If empty, a development key is used and the API logs a warning: that key is public (it is in the repository), so anyone could forge an admin token with it. |
+| `JWT_EXPIRACAO` | no | How long a login lasts (default `7d`). |
+| `DB_URL`, `DB_USER`, `DB_PASSWORD` | no | Database connection. The defaults match `compose.yaml`. |
+| `CORS_ORIGENS` | no | Comma-separated origins allowed to call the API from a browser. The Thymeleaf website calls the API from its server and does not need to be listed. |
 | `MAIL_HOST`, `MAIL_PORT`, `MAIL_USUARIO`, `MAIL_SENHA`, `MAIL_REMETENTE` | no | SMTP settings. Without them, the reset link is printed in the API log instead of emailed. |
 | `SERVER_PORT` | no | API port (default `8082`). |
 | `FRONT_URL` | no | Website address used in email links (default `http://localhost:8081`). |
@@ -91,7 +98,13 @@ cd web/restaurante
 
 Open <http://localhost:8081>, create an account and set your city. Restaurants for a new region appear after a few minutes, once the OpenStreetMap import finishes.
 
-If the API is on another address, start the website with `API_URL=http://host:port ./mvnw spring-boot:run`.
+The website reads these environment variables (all optional):
+
+| Variable | Default | Description |
+|---|---|---|
+| `API_URL` | `http://localhost:8082` | Where the API is, e.g. `API_URL=http://host:port ./mvnw spring-boot:run`. |
+| `API_TIMEOUT_CONEXAO` | `5s` | Maximum time to connect to the API. |
+| `API_TIMEOUT_RESPOSTA` | `60s` | Maximum time to wait for an API response. It is long because the admin OpenStreetMap lookup can take about 30 seconds. |
 
 ### Tests
 
@@ -99,6 +112,8 @@ If the API is on another address, start the website with `API_URL=http://host:po
 cd back && ./mvnw test
 cd web/restaurante && ./mvnw test
 ```
+
+The unit tests need no database or network: business rules of the list, who may edit a restaurant, login throttling and timing, API parameter validation, CSRF protection, safe redirects after login and the rating form. The `contextLoads` test of `back/` starts the whole API, so it needs the database from step 1 running.
 
 ## Working in VS Code
 
@@ -125,7 +140,7 @@ back/
     │   └── config/              # async, CORS, OpenAPI
     └── resources/
         ├── application.yml
-        └── db/migration/        # Flyway migrations V1..V7
+        └── db/migration/        # Flyway migrations V1..V8 (V8: accent-insensitive search)
 
 web/restaurante/
 └── src/main/
@@ -135,13 +150,18 @@ web/restaurante/
     │   ├── form/                # form objects with validation rules
     │   ├── dto/                 # data received from the API
     │   ├── sessao/              # logged-in user (token, role, location) in the session
-    │   └── config/              # login and admin interceptors
+    │   └── config/              # login, admin and CSRF interceptors, API client timeouts
     └── resources/
         ├── templates/           # Thymeleaf pages; fragmentos.html holds shared pieces
         └── static/
-            ├── css/estilo.css   # black-and-red theme
-            ├── js/app.js        # maps, filters, client-side validation
-            └── img/tipos.svg    # food-type icons (one <symbol> per type)
+            ├── css/estilo.css   # theme: colors, fonts, cards, animations
+            ├── js/app.js        # maps, live search, filters without reload, star rating, validation
+            ├── img/tipos.svg    # food-type icons (one <symbol> per type)
+            ├── img/marca/       # logo in several sizes (header, login, app icons)
+            ├── fonts/           # Inter and Plus Jakarta Sans (self-hosted, with licenses)
+            ├── favicon.ico
+            └── manifest.json    # web app name, colors and icons
+    test/                        # unit tests (no database or network needed)
 ```
 
 ## API overview
@@ -152,6 +172,7 @@ web/restaurante/
 | `POST /auth/esqueci-senha`, `POST /auth/redefinir-senha` | Request and complete a password reset. |
 | `PUT /me/localizacao`, `PUT /me/localizacao/cidade` | Set location by coordinates or by city and state. |
 | `GET /restaurantes?tipo&busca&lat&lng&raioKm` | List or search, optionally within a radius. |
+| `GET /restaurantes/sugestoes?q&lat&lng&limite` | Up to 30 name suggestions for the search-as-you-type box, ignoring case and accents. Sorted by how well the name matches, then by distance when `lat`/`lng` are given. |
 | `GET /restaurantes/{id}`, `POST /restaurantes`, `PUT/DELETE /restaurantes/{id}` | Details, create, edit, delete. Create and delete are admin only. |
 | `GET/POST/PUT/DELETE /me/lista` | Your list items. |
 | `GET /usuarios`, `/usuarios/{id}`, `/usuarios/{id}/lista` | Find people and see their lists. |
@@ -162,8 +183,20 @@ web/restaurante/
 
 Public routes: `POST /auth/**`, `GET /restaurantes/**`, `GET /usuarios/**` and the Swagger docs. Everything else needs an `Authorization: Bearer <token>` header. See Swagger for the full request and response formats.
 
+## Security
+
+- **Passwords**: stored as BCrypt hashes. After 5 wrong passwords for the same account within 15 minutes, its login is blocked until the window passes (HTTP 429). The counter is per account, not per IP, because the website calls the API from a single server. It lives in memory, so restarting the API resets it.
+- **Account enumeration**: login takes the same time and gives the same message whether the email exists or not, and "forgot password" always answers the same.
+- **Tokens**: the JWT stays on the website's server, inside the session; the browser only gets an `HttpOnly` session cookie. The session id changes at login (no session fixation).
+- **CSRF**: every POST form of the website carries a random per-session token in a hidden `_csrf` field, added automatically to any `<form th:action>` (see `config/Csrf.java`). Requests without it are refused. Forms built by JavaScript read it from `<meta name="csrf">`. The `SameSite=Lax` cookie is a second barrier.
+- **Permissions**: the API enforces every rule from the token. The website only hides buttons and returns 404 on pages a user cannot use. Only the admin creates restaurants, edits imported or authorless ones, and deletes. A regular user may edit only restaurants they created themselves (before creation became admin-only).
+- **Redirects**: the `voltar`/`depois` parameters only accept paths on this site, never `//other-site`.
+
 ## Troubleshooting
 
+- **"Muitas tentativas de login erradas"**: 5 wrong passwords in 15 minutes block that account for the rest of the window. Wait, or restart the API to clear the counter.
+- **"Formulário expirado"**: a form was sent without a valid CSRF token, usually from a tab left open after the session ended. Reload the page and try again.
+- **API does not start: "ADMIN_SENHA precisa ter pelo menos 12 caracteres"**: use a longer admin password in `back/.env`.
 - **Port already in use**: change it with `SERVER_PORT=...` (API) or start the website on another port. If you move the API, point the website to it with `API_URL`.
 - **"Erro N: a resposta não veio da API"**: the website reached something that is not this API. Check that the API is running and that `API_URL` is right.
 - **No restaurants after setting a city**: the import runs in the background, and the public Overpass servers are sometimes busy. Failed imports are retried every 30 minutes; the admin page shows their status.
@@ -171,4 +204,4 @@ Public routes: `POST /auth/**`, `GET /restaurantes/**`, `GET /usuarios/**` and t
 
 ## Credits
 
-Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under the ODbL. Maps rendered with [Leaflet](https://leafletjs.com/).
+Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under the ODbL. Maps rendered with [Leaflet](https://leafletjs.com/). Fonts: [Inter](https://rsms.me/inter/) and [Plus Jakarta Sans](https://github.com/tokotype/PlusJakartaSans), both under the SIL Open Font License (copies in `web/restaurante/src/main/resources/static/fonts/`).

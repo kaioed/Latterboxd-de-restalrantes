@@ -11,6 +11,7 @@ public class WebConfig implements WebMvcConfigurer {
 
     private final LoginInterceptor loginInterceptor;
     private final AdminInterceptor adminInterceptor;
+    private final CsrfInterceptor csrfInterceptor;
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
@@ -22,6 +23,9 @@ public class WebConfig implements WebMvcConfigurer {
                         "/esqueci-senha", "/redefinir-senha",
                         "/css/**", "/js/**", "/img/**", "/fonts/**", "/favicon.ico", "/manifest.json",
                         "/error");
+
+        // Todo POST precisa do token CSRF (o login vem antes: sem login, já foi para /entrar)
+        registry.addInterceptor(csrfInterceptor).addPathPatterns("/**");
 
         // Só o administrador
         registry.addInterceptor(adminInterceptor).addPathPatterns(

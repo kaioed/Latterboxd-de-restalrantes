@@ -8,7 +8,9 @@ import app.lista.restaurantes.dto.UsuarioResumo;
 import app.lista.restaurantes.entity.Usuario;
 import app.lista.restaurantes.exception.ConflitoException;
 import app.lista.restaurantes.exception.CredenciaisInvalidasException;
+import app.lista.restaurantes.exception.MuitasTentativasException;
 import app.lista.restaurantes.repository.UsuarioRepository;
+import app.lista.restaurantes.security.LimiteTentativas;
 import app.lista.restaurantes.security.TokenService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
@@ -17,6 +19,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Locale;
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -25,6 +28,14 @@ public class AuthService {
     private final UsuarioRepository usuarioRepository;
     private final PasswordEncoder passwordEncoder;
     private final TokenService tokenService;
+    private final LimiteTentativas limite;
+
+    /**
+     * Hash de uma senha qualquer, só para gastar o mesmo tempo quando o e-mail não existe.
+     * Sem isso, "e-mail sem conta" responderia bem mais rápido que "senha errada" (o BCrypt
+     * é lento), e dava para descobrir quais e-mails têm conta medindo o tempo da resposta.
+     */
+    private volatile String hashFalso;
 
     @Value("${app.localizacao.raio-km:20}")
     private int raioKm;
@@ -48,15 +59,29 @@ public class AuthService {
 
     @Transactional(readOnly = true)
     public TokenResponse login(LoginRequest dados) {
-        // A mesma mensagem para "e-mail não existe" e "senha errada":
+        String email = normalizarEmail(dados.email());
+        long minutos = limite.minutosBloqueado(email);
+        if (minutos > 0) {
+            throw new MuitasTentativasException(minutos);
+        }
+        // A mesma mensagem (e o mesmo tempo) para "e-mail não existe" e "senha errada":
         // assim ninguém descobre quais e-mails têm conta.
-        Usuario usuario = usuarioRepository.findByEmail(normalizarEmail(dados.email()))
-                .orElseThrow(CredenciaisInvalidasException::new);
-
-        if (!passwordEncoder.matches(dados.senha(), usuario.getSenhaHash())) {
+        Optional<Usuario> encontrado = usuarioRepository.findByEmail(email);
+        String hash = encontrado.map(Usuario::getSenhaHash).orElseGet(this::hashFalso);
+        boolean senhaCerta = passwordEncoder.matches(dados.senha(), hash);
+        if (encontrado.isEmpty() || !senhaCerta) {
+            limite.registrarErro(email);
             throw new CredenciaisInvalidasException();
         }
-        return gerarResposta(usuario);
+        limite.limpar(email);
+        return gerarResposta(encontrado.get());
+    }
+
+    private String hashFalso() {
+        if (hashFalso == null) {
+            hashFalso = passwordEncoder.encode("senha-que-ninguem-usa");
+        }
+        return hashFalso;
     }
 
     private TokenResponse gerarResposta(Usuario usuario) {

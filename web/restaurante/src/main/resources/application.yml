@@ -1,6 +1,21 @@
 spring:
   application:
     name: restaurante-web
+  web:
+    resources:
+      chain:
+        strategy:
+          content:
+            # Põe um "hash" do conteúdo no nome dos arquivos (estilo-3f9a….css) nos links gerados
+            # pelo Thymeleaf (@{...}). Mudou o arquivo, muda o nome: o navegador baixa o novo na hora,
+            # e por isso pode guardar os arquivos em cache por bastante tempo (abaixo).
+            enabled: true
+            paths: /**
+      cache:
+        cachecontrol:
+          # O navegador reaproveita CSS, JS, fontes e imagens por 7 dias sem pedir de novo.
+          # (O devtools desliga isso enquanto você programa.)
+          max-age: 7d
 
 server:
   # A API (pasta back/) roda na 8082; este projeto (as páginas) roda na 8081.
@@ -26,3 +41,7 @@ server:
 # Endereço da API (pasta back/). Pode ser trocado pela variável de ambiente API_URL.
 api:
   url: ${API_URL:http://localhost:8082}
+  # Tempo máximo para conectar e para esperar a resposta da API (veja ApiConfig)
+  timeout:
+    conexao: ${API_TIMEOUT_CONEXAO:5s}
+    resposta: ${API_TIMEOUT_RESPOSTA:60s}

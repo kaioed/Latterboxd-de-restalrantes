@@ -30,6 +30,10 @@ public class ExplorarController {
                            @RequestParam(required = false) String busca,
                            @RequestParam(required = false) String alcance,
                            Model model) {
+        // O campo tem maxlength=100, mas a URL pode ser editada à mão: corta em vez de dar erro na API
+        if (busca != null && busca.length() > 100) {
+            busca = busca.substring(0, 100);
+        }
         Localizacao local = sessao.getLocalizacao();
         boolean perto = local != null && !"todos".equals(alcance);
         model.addAttribute("restaurantes", perto ? api.listarPerto(tipo, busca, local) : api.listarRestaurantes(tipo, busca));

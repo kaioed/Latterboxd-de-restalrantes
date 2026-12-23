@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.servlet.ModelAndView;
 import web.restaurante.client.ApiException;
+import web.restaurante.config.Csrf;
 import web.restaurante.dto.StatusLista;
 import web.restaurante.dto.TipoComida;
 import web.restaurante.sessao.Sessao;
@@ -44,6 +45,12 @@ public class WebAdvice {
     @ModelAttribute("statusLista")
     public StatusLista[] statusLista() {
         return StatusLista.values();
+    }
+
+    /** Token CSRF para os pedidos feitos pelo JavaScript (vai num <meta> do head). */
+    @ModelAttribute("csrfToken")
+    public String csrfToken(HttpServletRequest request) {
+        return Csrf.token(request);
     }
 
     @ModelAttribute("caminho")

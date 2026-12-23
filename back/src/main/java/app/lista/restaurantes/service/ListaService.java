@@ -45,9 +45,10 @@ public class ListaService {
         }
 
         ListaItem item = new ListaItem();
-        // getReferenceById não vai ao banco: cria só uma "referência" com o id,
-        // suficiente para gravar a chave estrangeira usuario_id.
-        item.setUsuario(usuarioRepository.getReferenceById(usuarioId));
+        // O token pode continuar válido depois que o admin apaga a conta: com getReferenceById
+        // o erro só aparecia no banco (chave estrangeira) e virava um 409 confuso.
+        item.setUsuario(usuarioRepository.findById(usuarioId)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Sua conta não existe mais. Entre de novo.")));
         item.setRestaurante(restaurante);
         aplicar(item, dados.status(), dados.nota(), dados.comentario(), dados.dataVisita());
 

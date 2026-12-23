@@ -36,7 +36,8 @@
         em <span th:text="${@datas.formatar(r.criadoEm)}">01/01/2026</span>
       </p>
 
-      <section class="painel">
+      <!-- "Minha lista" (Já fui / Quero ir / nota) é para usuários; o admin só cadastra e cuida dos restaurantes -->
+      <section class="painel" th:unless="${@sessao.admin}">
         <!-- Não logado -->
         <th:block th:unless="${@sessao.logado}">
           <h2>Minha lista</h2>

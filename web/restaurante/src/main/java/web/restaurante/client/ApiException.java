@@ -20,8 +20,11 @@ public class ApiException extends RuntimeException {
         this.campos = campos == null ? Map.of() : campos;
     }
 
-    /** 400 (dados inválidos) ou 409 (conflito): erro de quem preencheu, mostrado no formulário. */
+    /**
+     * 400 (dados inválidos), 409 (conflito) ou 429 (muitas tentativas, ex.: senha errada várias
+     * vezes): erro de quem preencheu, mostrado no formulário.
+     */
     public boolean isErroDoFormulario() {
-        return status == 400 || status == 409;
+        return status == 400 || status == 409 || status == 429;
     }
 }

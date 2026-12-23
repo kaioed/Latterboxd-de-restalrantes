@@ -35,11 +35,11 @@ public class RestauranteService {
     private final RestauranteRepository repository;
     private final UsuarioRepository usuarioRepository;
 
-    @Transactional(readOnly = true)
     /**
      * lat/lng/raioKm opcionais: quando vêm, só os restaurantes dentro do círculo
      * ("perto de mim"), do mais perto para o mais longe.
      */
+    @Transactional(readOnly = true)
     public List<RestauranteResponse> listar(TipoComida tipo, String busca, Double lat, Double lng, Double raioKm) {
         List<Specification<Restaurante>> filtros = new ArrayList<>();
         if (tipo != null) {
@@ -138,17 +138,17 @@ public class RestauranteService {
     @Transactional
     public RestauranteResponse atualizar(Long id, RestauranteRequest dados, Long usuarioId, boolean admin) {
         Restaurante r = buscarEntidade(id);
-        // Só quem cadastrou pode editar (o admin edita qualquer um, sem virar o autor).
-        // Importados do OpenStreetMap: só o admin.
-        // Restaurantes sem autor da etapa 1 podem ser editados por qualquer usuário
-        // logado, que passa a ser o autor.
-        if (r.getOrigem() == OrigemRestaurante.OSM && !admin) {
-            throw new AcessoNegadoException("Restaurantes importados do OpenStreetMap só podem ser editados pelo administrador");
-        }
-        if (r.getCriadoPor() == null && !admin) {
-            r.setCriadoPor(buscarUsuario(usuarioId));
-        } else if (r.getCriadoPor() != null && !admin && !r.getCriadoPor().getId().equals(usuarioId)) {
-            throw new AcessoNegadoException("Só quem cadastrou o restaurante pode editá-lo");
+        // O admin edita qualquer um (sem virar o autor). Um usuário comum só edita o que ele
+        // mesmo cadastrou antes de o cadastro virar exclusivo do admin.
+        // Importados do OpenStreetMap e restaurantes sem autor: só o admin. (Antes, qualquer
+        // usuário logado podia editar um restaurante sem autor e virar o "dono" dele.)
+        if (!admin) {
+            if (r.getOrigem() == OrigemRestaurante.OSM) {
+                throw new AcessoNegadoException("Restaurantes importados do OpenStreetMap só podem ser editados pelo administrador");
+            }
+            if (r.getCriadoPor() == null || !r.getCriadoPor().getId().equals(usuarioId)) {
+                throw new AcessoNegadoException("Só quem cadastrou o restaurante pode editá-lo");
+            }
         }
         copiarDados(dados, r);
         // Não precisa chamar save: dentro da transação, o Hibernate

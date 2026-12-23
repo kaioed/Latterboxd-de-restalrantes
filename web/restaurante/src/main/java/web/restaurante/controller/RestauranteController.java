@@ -3,6 +3,8 @@ package web.restaurante.controller;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Controller;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -82,16 +84,29 @@ public class RestauranteController {
     }
 
     private void montarDetalhe(Model model, RestauranteResponse r, ListaItemResponse item, boolean mostrarFormulario) {
-        Long eu = sessao.getUsuarioId();
-        // Mesma regra do back: só quem cadastrou edita (ou qualquer um logado, se não tem dono).
-        // O admin edita qualquer um.
-        // Importados do OpenStreetMap: só o admin.
-        boolean podeEditar = sessao.isAdmin() || eu != null && !r.isImportado()
-                && (r.criadoPor() == null || r.criadoPor().id().equals(eu));
         model.addAttribute("r", r);
         model.addAttribute("item", item);
-        model.addAttribute("podeEditar", podeEditar);
+        model.addAttribute("podeEditar", podeEditar(r));
         model.addAttribute("mostrarFormulario", mostrarFormulario);
+    }
+
+    /**
+     * Mesma regra da API (RestauranteService.atualizar): o admin edita qualquer um; um usuário
+     * comum só o que ele mesmo cadastrou. Importados do OpenStreetMap e sem autor: só o admin.
+     */
+    private boolean podeEditar(RestauranteResponse r) {
+        Long eu = sessao.getUsuarioId();
+        return sessao.isAdmin()
+                || eu != null && !r.isImportado() && r.criadoPor() != null && r.criadoPor().id().equals(eu);
+    }
+
+    /** Quem não pode editar recebe 404, como nas páginas do admin (não contamos que a tela existe). */
+    private RestauranteResponse paraEditar(Long id) {
+        RestauranteResponse r = api.buscarRestaurante(id);
+        if (!podeEditar(r)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        return r;
     }
 
     /** O item da minha lista para este restaurante, ou null. */
@@ -171,7 +186,7 @@ public class RestauranteController {
 
     @GetMapping("/{id}/editar")
     public String editar(@PathVariable Long id, Model model) {
-        model.addAttribute("form", RestauranteForm.de(api.buscarRestaurante(id)));
+        model.addAttribute("form", RestauranteForm.de(paraEditar(id)));
         model.addAttribute("id", id);
         model.addAttribute("mostrarCampos", true);
         return "restaurante-form";
@@ -180,6 +195,7 @@ public class RestauranteController {
     @PostMapping("/{id}/editar")
     public String atualizar(@PathVariable Long id, @Valid @ModelAttribute("form") RestauranteForm form,
                             BindingResult erros, Model model, RedirectAttributes redirect) {
+        paraEditar(id);
         model.addAttribute("id", id);
         model.addAttribute("mostrarCampos", true);
         if (erros.hasErrors()) {
