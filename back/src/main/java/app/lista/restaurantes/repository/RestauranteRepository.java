@@ -36,6 +36,23 @@ public interface RestauranteRepository
 
     Optional<Restaurante> findByOsmId(String osmId);
 
+    /**
+     * Restaurantes cujo nome contém o texto ou se parece com ele, ignorando maiúsculas e acentos
+     * (sem_acento e word_similarity vêm da migração V8). Devolve pares [id, semelhança de 0 a 1],
+     * do mais parecido para o menos. A ordem final (começa com / contém / parecido, distância)
+     * é decidida no RestauranteService.
+     */
+    @Query(value = """
+            SELECT r.id, word_similarity(sem_acento(:texto), sem_acento(r.nome)) AS semelhanca
+            FROM restaurante r
+            WHERE strpos(sem_acento(r.nome), sem_acento(:texto)) > 0
+               OR word_similarity(sem_acento(:texto), sem_acento(r.nome)) >= :minimo
+            ORDER BY semelhanca DESC, r.nome
+            LIMIT :limite
+            """, nativeQuery = true)
+    List<Object[]> parecidosComNome(@Param("texto") String texto, @Param("minimo") double minimo,
+                                    @Param("limite") int limite);
+
     /** Restaurantes dentro de um retângulo (latitude/longitude mínimas e máximas). */
     @Query("""
             SELECT r FROM Restaurante r

@@ -18,10 +18,25 @@ public final class RestauranteFiltros {
         return (root, query, cb) -> cb.equal(root.get("tipoComida"), tipo);
     }
 
-    /** Busca parte do nome, sem diferenciar maiúsculas de minúsculas. */
+    /** Quanto o nome precisa se parecer com o texto (0 a 1) para contar como "parecido". */
+    public static final double SEMELHANCA_MINIMA = 0.4;
+
+    /**
+     * Busca pelo nome sem diferenciar maiúsculas nem acentos ("cafe" acha "Café"), e aceitando
+     * pequenos erros de digitação ("bolsole" acha "Boussolé"). Usa as funções do PostgreSQL
+     * criadas na migração V8: sem_acento (minúsculas e sem acento) e word_similarity (pg_trgm).
+     */
     public static Specification<Restaurante> nomeContem(String texto) {
-        String padrao = "%" + escaparLike(texto.toLowerCase()) + "%";
-        return (root, query, cb) -> cb.like(cb.lower(root.get("nome")), padrao, '\\');
+        return (root, query, cb) -> {
+            var nome = cb.function("sem_acento", String.class, root.get("nome"));
+            var busca = cb.function("sem_acento", String.class, cb.literal(texto));
+            return cb.or(
+                    // contém: posição do texto dentro do nome > 0 (strpos não tem curingas como o LIKE)
+                    cb.greaterThan(cb.function("strpos", Integer.class, nome, busca), 0),
+                    // ou se parece
+                    cb.greaterThanOrEqualTo(cb.function("word_similarity", Double.class, busca, nome),
+                            SEMELHANCA_MINIMA));
+        };
     }
 
     /**
@@ -35,10 +50,5 @@ public final class RestauranteFiltros {
         return (root, query, cb) -> cb.and(
                 cb.between(root.get("latitude"), lat - dLat, lat + dLat),
                 cb.between(root.get("longitude"), lng - dLng, lng + dLng));
-    }
-
-    /** Impede que "%" e "_" digitados pelo usuário virem curingas do LIKE. */
-    private static String escaparLike(String texto) {
-        return texto.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
 }

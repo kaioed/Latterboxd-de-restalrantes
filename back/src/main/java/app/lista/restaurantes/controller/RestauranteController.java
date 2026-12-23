@@ -2,6 +2,7 @@ package app.lista.restaurantes.controller;
 
 import app.lista.restaurantes.dto.RestauranteRequest;
 import app.lista.restaurantes.dto.RestauranteResponse;
+import app.lista.restaurantes.dto.SugestaoRestauranteResponse;
 import app.lista.restaurantes.entity.TipoComida;
 import app.lista.restaurantes.exception.RegraNegocioException;
 import app.lista.restaurantes.security.UsuarioLogado;
@@ -47,6 +48,23 @@ public class RestauranteController {
             throw new RegraNegocioException("raioKm deve estar entre 0 e 100");
         }
         return service.listar(tipo, busca, lat, lng, raioKm);
+    }
+
+    // GET /restaurantes/sugestoes?q=bouss&lat=-23.31&lng=-51.16&limite=8
+    // Para o "autocompletar": ignora maiúsculas e acentos e tolera erros de digitação.
+    // Não conflita com "/{id}": o Spring prefere o caminho fixo ao caminho com variável.
+    @GetMapping("/sugestoes")
+    public List<SugestaoRestauranteResponse> sugestoes(@RequestParam(defaultValue = "") String q,
+                                                       @RequestParam(required = false) Double lat,
+                                                       @RequestParam(required = false) Double lng,
+                                                       @RequestParam(defaultValue = "8") int limite) {
+        if (q.length() > 100) {
+            throw new RegraNegocioException("Texto da busca longo demais");
+        }
+        if (limite < 1 || limite > 30) {
+            throw new RegraNegocioException("limite deve estar entre 1 e 30");
+        }
+        return service.sugestoes(q, lat, lng, limite);
     }
 
     @GetMapping("/{id}")

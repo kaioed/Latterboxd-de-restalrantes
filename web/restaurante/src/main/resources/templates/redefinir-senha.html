@@ -6,6 +6,7 @@
 
 <main>
   <div class="caixa-login">
+    <div th:replace="~{fragmentos :: marcaLogin}"></div>
     <h1>Criar nova senha</h1>
     <form method="post" th:action="@{/redefinir-senha}" th:object="${form}" class="formulario" novalidate>
       <!-- Ex.: "Este link é inválido ou expirou" -->

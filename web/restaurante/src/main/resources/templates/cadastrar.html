@@ -6,6 +6,7 @@
 
 <main>
   <div class="caixa-login">
+    <div th:replace="~{fragmentos :: marcaLogin}"></div>
     <h1>Criar conta</h1>
     <form method="post" th:action="@{/cadastrar}" th:object="${form}" class="formulario" novalidate>
       <p th:each="erro : ${#fields.globalErrors()}" class="erro-geral" role="alert" th:text="${erro}"></p>

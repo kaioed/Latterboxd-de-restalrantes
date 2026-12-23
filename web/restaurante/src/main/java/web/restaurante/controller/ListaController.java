@@ -7,22 +7,20 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import web.restaurante.client.ApiClient;
 import web.restaurante.client.ApiException;
 import web.restaurante.dto.ListaItemRequest;
 import web.restaurante.dto.ListaItemResponse;
 import web.restaurante.dto.Localizacao;
-import web.restaurante.dto.RestauranteResponse;
+import web.restaurante.dto.SugestaoRestaurante;
 import web.restaurante.dto.StatusLista;
 import web.restaurante.dto.TipoComida;
 import web.restaurante.sessao.Sessao;
 
-import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.stream.Collectors;
 
 /** Minha lista (precisa de login, veja WebConfig). */
@@ -57,8 +55,10 @@ public class ListaController {
 
     /**
      * GET /lista/adicionar?nome=bella
-     * O usuário digita o nome do estabelecimento; mostramos os restaurantes do app com esse nome,
-     * primeiro os perto dele (do mais perto ao mais longe), depois os de outros lugares.
+     * O usuário digita o nome do estabelecimento; mostramos os restaurantes do app parecidos,
+     * ignorando maiúsculas e acentos e tolerando erros de digitação ("bolsole" acha "Boussolé").
+     * Enquanto ele digita, o app.js pede /lista/adicionar/sugestoes e troca a lista sem recarregar;
+     * esta página completa serve para o Enter, o F5 e para quem está sem JavaScript.
      * Usuário comum não cadastra restaurante: só escolhe um que já existe.
      */
     @GetMapping("/lista/adicionar")
@@ -68,35 +68,55 @@ public class ListaController {
         if (nome == null) {
             return "lista-adicionar"; // só abriu a tela
         }
+        String erro = conferirBusca(busca);
+        if (erro != null) {
+            model.addAttribute("erro", erro);
+            return "lista-adicionar";
+        }
+        model.addAttribute("resultados", opcoes(busca, MAXIMO_RESULTADOS));
+        return "lista-adicionar";
+    }
+
+    /**
+     * GET /lista/adicionar/sugestoes?q=bouss  ->  JSON com as opções, para a lista que aparece
+     * enquanto a pessoa digita. Texto curto demais: lista vazia (não é erro, ela ainda está digitando).
+     */
+    @GetMapping("/lista/adicionar/sugestoes")
+    @ResponseBody
+    public List<Opcao> sugestoes(@RequestParam(defaultValue = "") String q) {
+        String busca = q.trim();
+        return conferirBusca(busca) == null ? opcoes(busca, 10) : List.of();
+    }
+
+    private static String conferirBusca(String busca) {
         if (busca.length() < 2) {
-            model.addAttribute("erro", "Digite pelo menos 2 letras do nome");
-            return "lista-adicionar";
+            return "Digite pelo menos 2 letras do nome";
         }
-        if (busca.length() > 100) {
-            model.addAttribute("erro", "Nome longo demais");
-            return "lista-adicionar";
-        }
+        return busca.length() > 100 ? "Nome longo demais" : null;
+    }
 
-        List<RestauranteResponse> resultados = new ArrayList<>();
+    /** Os restaurantes parecidos com o nome, já com o meu status (se estão na minha lista). */
+    private List<Opcao> opcoes(String busca, int limite) {
         Localizacao local = sessao.getLocalizacao();
-        if (local != null) {
-            resultados.addAll(api.listarPerto(null, busca, local));
-        }
-        int perto = resultados.size();
-        Set<Long> jaListados = resultados.stream().map(RestauranteResponse::id).collect(Collectors.toCollection(HashSet::new));
-        api.listarRestaurantes(null, busca).stream()
-                .filter(r -> jaListados.add(r.id()))
-                .forEach(resultados::add);
-
-        // O que já está na minha lista aparece marcado, em vez dos botões
         Map<Long, StatusLista> meus = api.minhaLista(null, null).stream()
                 .collect(Collectors.toMap(i -> i.restaurante().id(), ListaItemResponse::status, (a, b) -> a));
+        return api.sugestoes(busca, local, limite).stream()
+                .map(r -> Opcao.de(r, meus.get(r.id()), local))
+                .toList();
+    }
 
-        model.addAttribute("resultados", resultados.stream().limit(MAXIMO_RESULTADOS).toList());
-        model.addAttribute("total", resultados.size());
-        model.addAttribute("perto", Math.min(perto, MAXIMO_RESULTADOS));
-        model.addAttribute("meusStatus", meus);
-        return "lista-adicionar";
+    /**
+     * Uma opção da busca, no formato que a página (Thymeleaf) e o app.js (JSON) usam.
+     * perto: dentro do raio do usuário (20 km).
+     */
+    public record Opcao(Long id, String nome, String endereco, TipoComida tipoComida, String tipoRotulo,
+                        Double distanciaKm, boolean perto, StatusLista status, String statusRotulo) {
+
+        static Opcao de(SugestaoRestaurante r, StatusLista status, Localizacao local) {
+            boolean perto = local != null && r.distanciaKm() != null && r.distanciaKm() <= local.raioKm();
+            return new Opcao(r.id(), r.nome(), r.endereco(), r.tipoComida(), r.tipoComida().getRotulo(),
+                    r.distanciaKm(), perto, status, status == null ? null : status.getRotulo());
+        }
     }
 
     /** Botão "Quero ir" da busca: adiciona direto. ("Já fui" vai para a página do restaurante, para dar a nota.) */

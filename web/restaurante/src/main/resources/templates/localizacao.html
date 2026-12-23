@@ -6,6 +6,7 @@
 
 <main>
   <div class="caixa-login" th:with="local=${@sessao.localizacao}">
+    <div th:replace="~{fragmentos :: marcaLogin}"></div>
     <h1>Onde você está?</h1>
     <p class="discreto centro">
       Mostramos os restaurantes num raio de 20 km de você.

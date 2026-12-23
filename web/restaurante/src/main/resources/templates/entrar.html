@@ -6,6 +6,7 @@
 
 <main>
   <div class="caixa-login">
+    <div th:replace="~{fragmentos :: marcaLogin}"></div>
     <h1>Entrar</h1>
     <p th:if="${param.expirou}" class="erro-geral">Sua sessão expirou. Entre de novo.</p>
     <form method="post" th:action="@{/entrar}" th:object="${form}" class="formulario" novalidate>

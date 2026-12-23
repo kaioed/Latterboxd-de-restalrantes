@@ -20,7 +20,7 @@ public class WebConfig implements WebMvcConfigurer {
                 .excludePathPatterns(
                         "/entrar", "/cadastrar",
                         "/esqueci-senha", "/redefinir-senha",
-                        "/css/**", "/js/**", "/img/**", "/favicon.ico",
+                        "/css/**", "/js/**", "/img/**", "/fonts/**", "/favicon.ico", "/manifest.json",
                         "/error");
 
         // Só o administrador

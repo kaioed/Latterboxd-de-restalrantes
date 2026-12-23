@@ -19,6 +19,7 @@ import web.restaurante.dto.PaginaResponse;
 import web.restaurante.dto.PerfilResponse;
 import web.restaurante.dto.RestauranteResponse;
 import web.restaurante.dto.StatusLista;
+import web.restaurante.dto.SugestaoRestaurante;
 import web.restaurante.dto.TipoComida;
 import web.restaurante.dto.TokenResponse;
 import web.restaurante.dto.UsuarioAdmin;
@@ -51,6 +52,19 @@ public class ApiClient {
         return enviar(api.get().uri(u -> u.path("/restaurantes")
                 .queryParamIfPresent("tipo", Optional.ofNullable(tipo))
                 .queryParamIfPresent("busca", Optional.ofNullable(busca))
+                .build()), new ParameterizedTypeReference<>() {});
+    }
+
+    /**
+     * Busca por nome que ignora maiúsculas e acentos e tolera erros de digitação.
+     * Com a localização, os mais perto vêm primeiro (dentro de cada grupo de semelhança).
+     */
+    public List<SugestaoRestaurante> sugestoes(String texto, Localizacao perto, int limite) {
+        return enviar(api.get().uri(u -> u.path("/restaurantes/sugestoes")
+                .queryParam("q", texto)
+                .queryParamIfPresent("lat", Optional.ofNullable(perto).map(Localizacao::latitude))
+                .queryParamIfPresent("lng", Optional.ofNullable(perto).map(Localizacao::longitude))
+                .queryParam("limite", limite)
                 .build()), new ParameterizedTypeReference<>() {});
     }
 

@@ -5,6 +5,9 @@
 <header th:replace="~{fragmentos :: topo}"></header>
 
 <main>
+<!-- data-parcial: trocar de aba, de tipo ou buscar troca só este bloco (o app.js busca a página nova
+     e troca o conteúdo, sem recarregar). Sem JavaScript, os links e o formulário funcionam do jeito normal. -->
+<div id="explorar-conteudo" data-parcial>
   <div class="cabecalho-tela">
     <h1>Restaurantes</h1>
     <div class="botoes">
@@ -29,7 +32,8 @@
   <!-- Formulário GET: os filtros vão na URL (/?busca=...&tipo=...) -->
   <form class="filtros" method="get" th:action="@{/}" role="search">
     <input th:if="${@sessao.localizacao != null and !perto}" type="hidden" name="alcance" value="todos">
-    <input type="search" name="busca" th:value="${busca}" maxlength="100" placeholder="Buscar pelo nome…" aria-label="Buscar pelo nome">
+    <input type="search" name="busca" th:value="${busca}" maxlength="100" placeholder="Buscar pelo nome…" aria-label="Buscar pelo nome"
+           autocomplete="off" data-buscar-ao-digitar>
     <!-- "Buscar" (e o Enter na busca) mantém o tipo já escolhido; cada botão de tipo troca o tipo e mantém a busca -->
     <button type="submit" class="botao" name="tipo" th:value="${tipo}">Buscar</button>
     <div th:replace="~{fragmentos :: chipsTipo(${tipo}, true)}"></div>
@@ -44,17 +48,20 @@
         <strong th:text="${r.nome}">Nome</strong>
         <span th:if="${st}" th:class="'selo selo-' + ${st}" th:text="${st.rotulo}">Já fui</span>
       </div>
-      <div class="discreto" th:text="${r.tipoComida.rotulo + ' · ' + r.endereco}">Tipo · Endereço</div>
+      <div class="linha-meta">
+        <span class="selo selo-tipo" th:text="${r.tipoComida.rotulo}">Pizza</span>
+        <span class="discreto" th:text="${r.endereco}">Endereço</span>
+      </div>
       <small th:if="${r.instagram}" class="discreto" th:text="'@' + ${r.instagram}">@perfil</small>
-      <small th:if="${r.importado}" class="discreto origem-osm">via OpenStreetMap</small>
       </div>
     </a>
   </div>
   <p th:if="${#lists.isEmpty(restaurantes)}" class="vazio">
     Nenhum restaurante encontrado<th:block th:if="${perto}"> perto de você.
     Se você acabou de informar sua cidade, estamos buscando os restaurantes da região: volte em alguns minutos,
-    ou <a th:href="@{/(alcance='todos')}">veja todos</a></th:block>.
+    ou <a th:href="@{/(alcance='todos')}" data-dinamico>veja todos</a></th:block>.
   </p>
+</div>
 </main>
 
 <div th:replace="~{fragmentos :: avisos}"></div>

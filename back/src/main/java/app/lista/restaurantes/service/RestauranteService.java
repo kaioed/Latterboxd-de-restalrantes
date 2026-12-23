@@ -2,6 +2,7 @@ package app.lista.restaurantes.service;
 
 import app.lista.restaurantes.dto.RestauranteRequest;
 import app.lista.restaurantes.dto.RestauranteResponse;
+import app.lista.restaurantes.dto.SugestaoRestauranteResponse;
 import app.lista.restaurantes.entity.OrigemRestaurante;
 import app.lista.restaurantes.entity.Restaurante;
 import app.lista.restaurantes.entity.TipoComida;
@@ -19,9 +20,13 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor // Lombok gera o construtor; o Spring injeta o repository por ele
@@ -58,6 +63,54 @@ public class RestauranteService {
                     .toList();
         }
         return achados.stream().map(RestauranteResponse::de).toList();
+    }
+
+    /** Quantos candidatos pedir ao banco antes de ordenar (o resultado final é menor). */
+    private static final int CANDIDATOS = 60;
+
+    /**
+     * Sugestões enquanto a pessoa digita o nome. Ignora maiúsculas e acentos e tolera erros
+     * de digitação. Ordem: primeiro os nomes que começam com o texto (ou que têm uma palavra que
+     * começa com ele), depois os que contêm, depois os só parecidos. Em cada grupo, se veio
+     * lat/lng, do mais perto ao mais longe; senão, do mais parecido ao menos.
+     */
+    @Transactional(readOnly = true)
+    public List<SugestaoRestauranteResponse> sugestoes(String texto, Double lat, Double lng, int limite) {
+        String busca = texto == null ? "" : texto.trim();
+        if (busca.length() < 2) {
+            return List.of();
+        }
+        Map<Long, Double> semelhanca = new HashMap<>();
+        for (Object[] linha : repository.parecidosComNome(busca, RestauranteFiltros.SEMELHANCA_MINIMA, CANDIDATOS)) {
+            semelhanca.put(((Number) linha[0]).longValue(), ((Number) linha[1]).doubleValue());
+        }
+        String t = simplificar(busca);
+        boolean temLocal = lat != null && lng != null;
+        record Candidato(Restaurante r, int grupo, double semelhanca, Double km) {
+        }
+        return repository.findAllById(semelhanca.keySet()).stream()
+                .map(r -> new Candidato(r, grupo(simplificar(r.getNome()), t), semelhanca.get(r.getId()),
+                        temLocal ? Distancia.km(lat, lng, r.getLatitude(), r.getLongitude()) : null))
+                .sorted(Comparator.comparingInt(Candidato::grupo)
+                        .thenComparingDouble(c -> temLocal ? c.km() : -c.semelhanca())
+                        .thenComparing(c -> c.r().getNome()))
+                .limit(limite)
+                .map(c -> new SugestaoRestauranteResponse(c.r().getId(), c.r().getNome(), c.r().getEndereco(),
+                        c.r().getTipoComida(), c.km() == null ? null : Math.round(c.km() * 10) / 10.0))
+                .toList();
+    }
+
+    /** 0 = começa com o texto (o nome ou uma palavra dele), 1 = contém, 2 = só parecido. */
+    private static int grupo(String nome, String texto) {
+        if (nome.startsWith(texto) || nome.contains(" " + texto)) {
+            return 0;
+        }
+        return nome.contains(texto) ? 1 : 2;
+    }
+
+    /** Minúsculas e sem acento, como a função sem_acento do banco. */
+    private static String simplificar(String s) {
+        return Normalizer.normalize(s, Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT);
     }
 
     @Transactional(readOnly = true)

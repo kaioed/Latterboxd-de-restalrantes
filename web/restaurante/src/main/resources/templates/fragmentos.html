@@ -9,14 +9,53 @@
   <!-- Leaflet (mapa). O "integrity" garante que o arquivo baixado não foi alterado. -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
         integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <!-- Ícone da aba (favicon), do iPhone (apple-touch-icon) e do app instalado (manifest) -->
+  <link rel="icon" th:href="@{/favicon.ico}" sizes="48x48">
+  <link rel="icon" type="image/png" sizes="32x32" th:href="@{/img/marca/favicon-32.png}">
+  <link rel="apple-touch-icon" th:href="@{/img/marca/apple-touch-icon.png}">
+  <link rel="manifest" th:href="@{/manifest.json}">
+  <meta name="theme-color" content="#0D0D0D">
+  <!-- As duas fontes mais usadas já começam a baixar antes do CSS pedir (texto sem "piscar") -->
+  <link rel="preload" th:href="@{/fonts/inter-400.woff2}" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" th:href="@{/fonts/plus-jakarta-sans-700.woff2}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" th:href="@{/css/estilo.css}">
 </head>
 
 <body>
 
+<!--
+  A marca do app: logo + nome. Use sempre este fragmento (é o "BrandLogo" do site),
+  para a logo ser igual em todo lugar.
+  classe: '' (compacta, no menu) ou 'grande' (telas de login).
+  comNome: false mostra só a logo.
+-->
+<th:block th:fragment="brandLogo(classe, comNome)">
+  <img th:src="@{/img/marca/logo-192.png}" th:class="|brand-logo ${classe}|" alt=""
+       width="34" height="34" decoding="async">
+  <span th:if="${comNome}" class="brand-nome">Lista de Restaurantes</span>
+</th:block>
+
+<!-- Logo grande no alto das telas de entrar, criar conta, senha e localização -->
+<div th:fragment="marcaLogin" class="marca-login">
+  <th:block th:replace="~{fragmentos :: brandLogo('grande', true)}"></th:block>
+  <p>Seu diário de restaurantes</p>
+</div>
+
+<!--
+  Botão flutuante "+ Avaliar restaurante" (canto inferior direito). Leva à busca para adicionar
+  um restaurante à lista. Não aparece deslogado, na própria tela de adicionar, nem nas telas
+  de login e do mapa (lá o CSS esconde: o canto é dos botões de zoom).
+-->
+<a th:fragment="botaoFlutuante" th:if="${@sessao.logado and caminho != '/lista/adicionar'}"
+   class="botao-flutuante" th:href="@{/lista/adicionar}">
+  <span class="mais" aria-hidden="true">+</span> Avaliar restaurante
+</a>
+
 <!-- Topo com o menu. @sessao é o bean Sessao: mostra links diferentes para quem está logado. -->
 <header th:fragment="topo" class="topo" th:with="eu=${@sessao.usuarioLogado}">
-  <a class="marca" th:href="@{/}"><span class="marca-ponto" aria-hidden="true"></span>Lista de Restaurantes</a>
+  <a class="brand" th:href="@{/}" aria-label="Lista de Restaurantes: página inicial">
+    <th:block th:replace="~{fragmentos :: brandLogo('', true)}"></th:block>
+  </a>
   <nav id="menu" aria-label="Menu principal">
     <!-- Deslogado só vê Entrar e Criar conta: o resto do site exige login -->
     <th:block th:if="${eu}">
@@ -51,6 +90,7 @@
 </div>
 
 <th:block th:fragment="scripts">
+  <a th:replace="~{fragmentos :: botaoFlutuante}"></a>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
           integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <script th:src="@{/js/app.js}"></script>
@@ -100,25 +140,28 @@
   para desenhar o pino no mapa. O Thymeleaf escapa tudo o que vai em th:text e th:data-*,
   então um nome com "<script>" aparece como texto e não roda.
 -->
-<a th:fragment="cartaoItem(item)" class="cartao cartao-com-icone" th:href="@{/restaurantes/{id}(id=${item.restaurante.id})}"
+<a th:fragment="cartaoItem(item)" class="cartao poster" th:href="@{/restaurantes/{id}(id=${item.restaurante.id})}"
    th:data-lat="${item.restaurante.latitude}" th:data-lng="${item.restaurante.longitude}"
    th:data-nome="${item.restaurante.nome}" th:data-tipo="${item.restaurante.tipoComida.rotulo}"
    th:data-status="${item.status}">
-  <span th:replace="~{fragmentos :: iconeTipo(${item.restaurante.tipoComida}, '')}"></span>
-  <div class="cartao-corpo">
-  <div class="cartao-topo">
-    <strong th:text="${item.restaurante.nome}">Nome</strong>
+  <!-- "Capa" do pôster: o ícone do tipo grande, com o status no canto -->
+  <div class="poster-capa">
     <span th:class="'selo selo-' + ${item.status}" th:text="${item.status.rotulo}">Já fui</span>
+    <span th:replace="~{fragmentos :: iconeTipo(${item.restaurante.tipoComida}, 'grande')}"></span>
   </div>
-  <div class="discreto" th:text="${item.restaurante.tipoComida.rotulo + ' · ' + item.restaurante.endereco}">Tipo · Endereço</div>
-  <th:block th:if="${item.nota}"><span th:replace="~{fragmentos :: estrelas(${item.nota})}"></span></th:block>
-  <p th:if="${item.comentario}" class="comentario" th:text="${item.comentario}">Comentário</p>
-  <small th:if="${item.dataVisita}" class="discreto" th:text="|Visitado em ${@datas.formatar(item.dataVisita)}|"></small>
+  <div class="poster-corpo">
+    <strong th:text="${item.restaurante.nome}">Nome</strong>
+    <div class="poster-meta">
+      <span class="selo selo-tipo" th:text="${item.restaurante.tipoComida.rotulo}">Pizza</span>
+      <th:block th:if="${item.nota}"><span th:replace="~{fragmentos :: estrelas(${item.nota})}"></span></th:block>
+      <span class="discreto" th:text="${item.restaurante.endereco}" th:title="${item.restaurante.endereco}">Endereço</span>
+    </div>
+    <p th:if="${item.comentario}" class="comentario" th:text="${item.comentario}">Comentário</p>
   </div>
 </a>
 
 <!-- Abas Todos / Já fui / Quero ir + filtro de tipo + cartões. Usado em "Minha lista" e no perfil. -->
-<section th:fragment="listaComAbas(base, vazio)">
+<section th:fragment="listaComAbas(base, vazio)" id="lista-abas" data-parcial>
   <div class="filtros">
     <div class="abas">
       <a th:href="@{${base}(tipo=${tipo})}" th:classappend="${status == null} ? 'ativa'">Todos</a>
@@ -131,7 +174,7 @@
       <div th:replace="~{fragmentos :: chipsTipo(${tipo}, true)}"></div>
     </form>
   </div>
-  <div class="grade">
+  <div class="grade-poster">
     <!-- th:replace roda antes de th:each/th:if no mesmo elemento, por isso o th:block por fora -->
     <th:block th:each="item : ${itens}"><a th:replace="~{fragmentos :: cartaoItem(${item})}"></a></th:block>
   </div>

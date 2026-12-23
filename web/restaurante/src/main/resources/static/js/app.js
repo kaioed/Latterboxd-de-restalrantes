@@ -279,6 +279,153 @@ document.querySelectorAll('button[data-carregando]').forEach((botao) => {
   });
 });
 
+// ---------- "Adicionar à minha lista": opções aparecem enquanto a pessoa digita ----------
+// <input data-sugestoes="/lista/adicionar/sugestoes">: 250 ms depois da última tecla, pede as opções
+// (JSON) e troca os cartões de #resultados, sem recarregar a página. A busca ignora maiúsculas e
+// acentos e tolera erros de digitação (quem faz isso é a API, no banco).
+document.querySelectorAll('input[data-sugestoes]').forEach((campo) => {
+  const lista = document.getElementById('resultados');
+  const nada = document.getElementById('nada-encontrado');
+  const nomeNada = document.getElementById('nome-nao-encontrado');
+  const contagem = document.getElementById('contagem-resultados');
+  let espera;
+  let controle; // para cancelar a busca anterior se a pessoa continuar digitando
+  let ultimo = campo.value.trim();
+
+  campo.addEventListener('input', () => {
+    clearTimeout(espera);
+    espera = setTimeout(buscar, 250);
+  });
+
+  async function buscar() {
+    const texto = campo.value.trim();
+    if (texto === ultimo) return;
+    ultimo = texto;
+    // A URL acompanha o que foi digitado: F5 ou voltar mostram a mesma busca
+    const url = new URL(location.href);
+    if (texto) url.searchParams.set('nome', texto); else url.searchParams.delete('nome');
+    history.replaceState(null, '', url);
+
+    controle?.abort();
+    if (texto.length < 2) {
+      lista.replaceChildren();
+      nada.hidden = true;
+      contagem.textContent = '';
+      return;
+    }
+    controle = new AbortController();
+    // Se a resposta demorar mais que 150 ms, mostra cartões "fantasma" no lugar
+    const esqueleto = setTimeout(() => lista.replaceChildren(...cartoesEsqueleto(3)), 150);
+    try {
+      const resp = await fetch(`${campo.dataset.sugestoes}?q=${encodeURIComponent(texto)}`,
+        { signal: controle.signal, headers: { Accept: 'application/json' } });
+      // Sessão expirou: o servidor redireciona para o login; recarregar leva a pessoa até lá
+      if (resp.redirected) { location.reload(); return; }
+      if (!resp.ok) return;
+      const opcoes = await resp.json();
+      if (texto !== campo.value.trim()) return; // chegou atrasada: a pessoa já digitou outra coisa
+      lista.replaceChildren(...opcoes.map((o) => cartaoOpcao(o, texto, lista.dataset)));
+      nada.hidden = opcoes.length > 0;
+      nomeNada.textContent = texto;
+      contagem.textContent = opcoes.length ? `${opcoes.length} opção(ões)` : '';
+    } catch (e) {
+      if (e.name !== 'AbortError') console.warn('Busca de restaurantes falhou', e);
+    } finally {
+      clearTimeout(esqueleto);
+    }
+  }
+});
+
+// Cartões cinza com brilho passando, no formato dos cartões de verdade, enquanto carrega
+function cartoesEsqueleto(quantos) {
+  return Array.from({ length: quantos }, () => {
+    const cartao = elemento('div', 'cartao cartao-esqueleto');
+    cartao.setAttribute('aria-hidden', 'true');
+    const linhas = elemento('div', 'linhas');
+    linhas.append(elemento('span', 'esqueleto linha longa'), elemento('span', 'esqueleto linha curta'));
+    cartao.append(elemento('span', 'esqueleto icone'), linhas);
+    return cartao;
+  });
+}
+
+// Cria um elemento com classe e texto (o texto vai por textContent: nunca vira HTML)
+function elemento(tag, classe, texto) {
+  const el = document.createElement(tag);
+  if (classe) el.className = classe;
+  if (texto != null) el.textContent = texto;
+  return el;
+}
+
+// O mesmo cartão que o lista-adicionar.html monta no servidor: se mudar um, mude o outro
+function cartaoOpcao(o, texto, { sprite, base }) {
+  const cartao = elemento('article', 'cartao cartao-com-icone resultado');
+
+  const icone = elemento('span', 'icone-tipo');
+  icone.title = o.tipoRotulo;
+  icone.setAttribute('role', 'img');
+  icone.setAttribute('aria-label', o.tipoRotulo);
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('aria-hidden', 'true');
+  const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+  use.setAttribute('href', `${sprite}#${o.tipoComida}`);
+  svg.append(use);
+  icone.append(svg);
+
+  const corpo = elemento('div', 'cartao-corpo');
+  const titulo = elemento('a', 'titulo-resultado');
+  titulo.href = `${base}restaurantes/${o.id}`;
+  titulo.append(elemento('strong', null, o.nome));
+  const meta = elemento('div', 'linha-meta');
+  meta.append(elemento('span', 'selo selo-tipo', o.tipoRotulo), elemento('span', 'discreto', o.endereco));
+  corpo.append(titulo, meta);
+  if (o.distanciaKm != null) {
+    const km = o.distanciaKm.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    corpo.append(elemento('small', o.perto ? 'distancia perto-de-voce' : 'distancia',
+      o.perto ? `Perto de você · ${km} km` : `${km} km de você`));
+  }
+
+  const acoes = elemento('div', 'acoes-resultado');
+  if (o.status) {
+    const selo = elemento('a', `selo selo-${o.status}`, `${o.statusRotulo} ✓`);
+    selo.href = `${base}restaurantes/${o.id}`;
+    selo.title = 'Já está na sua lista';
+    acoes.append(selo);
+  } else {
+    // "Já fui" leva à página do restaurante, onde a pessoa dá a nota
+    const jaFui = elemento('a', 'botao', 'Já fui');
+    jaFui.href = `${base}restaurantes/${o.id}?status=JA_FUI#minha-lista`;
+    // "Quero ir" adiciona direto
+    const form = elemento('form');
+    form.method = 'post';
+    form.action = `${base}lista/adicionar`;
+    for (const [nome, valor] of [['restauranteId', o.id], ['nome', texto]]) {
+      const campo = elemento('input');
+      campo.type = 'hidden';
+      campo.name = nome;
+      campo.value = valor;
+      form.append(campo);
+    }
+    const botao = elemento('button', 'botao secundario', 'Quero ir');
+    botao.type = 'submit';
+    form.append(botao);
+    acoes.append(jaFui, form);
+  }
+
+  cartao.append(icone, corpo, acoes);
+  return cartao;
+}
+
+// Micro-interação: botões, filtros e o botão flutuante dão um "pulo" ao serem clicados
+// (a animação está no CSS, classe .clicado)
+document.addEventListener('click', (e) => {
+  const alvo = e.target.closest('.botao, .chip, .botao-flutuante, .abas a');
+  if (!alvo) return;
+  alvo.classList.remove('clicado');
+  void alvo.offsetWidth; // força o navegador a "esquecer" a animação, para ela rodar de novo
+  alvo.classList.add('clicado');
+});
+document.addEventListener('animationend', (e) => e.target.classList?.remove('clicado'));
+
 // <form data-confirmar="pergunta">: pede confirmação antes de enviar
 document.querySelectorAll('form[data-confirmar]').forEach((form) => {
   form.addEventListener('submit', (e) => {
@@ -286,7 +433,18 @@ document.querySelectorAll('form[data-confirmar]').forEach((form) => {
   });
 });
 
-// Formulário da lista: nota e data só aparecem em "Já fui"
+// Estrelas da nota: ao lado delas mostra "4 de 5" (ou "Sem nota" antes de clicar)
+document.querySelectorAll('.estrelas-opcoes').forEach((grupo) => {
+  const texto = grupo.querySelector('.nota-texto');
+  const atualizar = () => {
+    const marcada = grupo.querySelector('input:checked');
+    texto.textContent = marcada ? `${marcada.value} de 5` : 'Sem nota';
+  };
+  grupo.addEventListener('change', atualizar);
+  atualizar();
+});
+
+// Formulário da lista: a nota só aparece em "Já fui"
 document.querySelectorAll('form[data-avaliacao]').forEach((form) => {
   const bloco = form.querySelector('.so-ja-fui');
   const atualizar = () => {
@@ -430,3 +588,115 @@ document.querySelectorAll('form[novalidate]').forEach((form) => {
     if (e.target.classList?.contains('invalido')) mostrarErro(e.target, erroDoCampo(e.target));
   });
 });
+
+// ---------- Filtros sem recarregar a página ----------
+// Num bloco <... data-parcial id="...">, clicar numa aba, num tipo de comida, em "Buscar" (ou digitar na
+// busca) NÃO recarrega a página: o JS pede a mesma página com os filtros novos, pega o bloco de mesmo id
+// e troca só ele. A URL muda junto (history.pushState), então "voltar" e "atualizar" continuam funcionando.
+// Se algo der errado (ex.: sessão expirou), cai no jeito normal: abre a URL.
+(() => {
+  let pedido = null; // só a última troca vale (AbortController cancela a anterior)
+
+  async function trocar(regiao, url, empilhar) {
+    pedido?.abort();
+    const meu = new AbortController();
+    pedido = meu;
+    regiao.classList.add('carregando');
+    try {
+      const resp = await fetch(url, { signal: meu.signal, headers: { Accept: 'text/html' } });
+      // Redirecionou (ex.: para /entrar) ou deu erro: deixa o navegador abrir do jeito normal
+      if (!resp.ok || resp.redirected) { location.href = url; return; }
+      const doc = new DOMParser().parseFromString(await resp.text(), 'text/html');
+      const nova = doc.getElementById(regiao.id);
+      if (!nova) { location.href = url; return; }
+
+      // Quem está digitando na busca não pode perder o foco nem o cursor: guardamos e devolvemos
+      // (o texto é o de agora, que pode ter mais letras do que o que foi pesquisado)
+      const ativo = document.activeElement;
+      const digitando = ativo?.name && regiao.contains(ativo) && ativo.matches('input[type="search"], input[type="text"]')
+        ? { nome: ativo.name, valor: ativo.value, ini: ativo.selectionStart, fim: ativo.selectionEnd } : null;
+      regiao.replaceChildren(...nova.childNodes);
+      if (digitando) {
+        const campo = regiao.querySelector(`input[name="${digitando.nome}"]`);
+        if (campo) {
+          campo.value = digitando.valor;
+          campo.focus({ preventScroll: true });
+          campo.setSelectionRange(digitando.ini, digitando.fim);
+        }
+      }
+      if (empilhar) history.pushState({ parcial: regiao.id }, '', url);
+      document.title = doc.title;
+      regiao.classList.remove('trocado');
+      void regiao.offsetWidth; // reinicia a animação de entrada dos cartões
+      regiao.classList.add('trocado');
+    } catch (e) {
+      if (e.name !== 'AbortError') location.href = url;
+    } finally {
+      if (pedido === meu) regiao.classList.remove('carregando');
+    }
+  }
+
+  // URL de um formulário GET com o botão clicado (ex.: o chip "Pizza" manda tipo=PIZZA); campos vazios saem
+  function urlDoFormulario(form, botao) {
+    const dados = new FormData(form, botao ?? undefined);
+    const params = new URLSearchParams();
+    for (const [nome, valor] of dados) if (String(valor).trim() !== '') params.append(nome, valor);
+    const destino = new URL(form.getAttribute('action') || location.pathname, location.href);
+    destino.search = params.toString();
+    return destino.pathname + destino.search;
+  }
+
+  // Marca o chip clicado como ativo na hora (antes da resposta chegar), para o clique parecer instantâneo
+  function marcarChip(botao) {
+    const grupo = botao?.closest('.chips-tipo');
+    if (!grupo) return;
+    grupo.querySelectorAll('.chip').forEach((c) => {
+      c.classList.toggle('ativo', c === botao);
+      c.setAttribute('aria-pressed', String(c === botao));
+    });
+  }
+
+  document.addEventListener('click', (e) => {
+    if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    const link = e.target.closest('[data-parcial] .abas a[href], [data-parcial] a[data-dinamico]');
+    if (!link) return;
+    e.preventDefault();
+    link.closest('.abas')?.querySelectorAll('a').forEach((a) => a.classList.toggle('ativa', a === link));
+    trocar(link.closest('[data-parcial]'), link.getAttribute('href'), true);
+  });
+
+  document.addEventListener('submit', (e) => {
+    const form = e.target;
+    const regiao = form.closest('[data-parcial]');
+    if (e.defaultPrevented || !regiao || (form.method || 'get').toLowerCase() !== 'get') return;
+    e.preventDefault();
+    marcarChip(e.submitter);
+    trocar(regiao, urlDoFormulario(form, e.submitter), true);
+  });
+
+  // Busca enquanto digita: 350 ms depois da última tecla (1 letra só é pouco: espera a 2ª, ou vazio)
+  let espera;
+  document.addEventListener('input', (e) => {
+    const campo = e.target;
+    if (!campo.matches?.('[data-parcial] input[data-buscar-ao-digitar]')) return;
+    clearTimeout(espera);
+    const texto = campo.value.trim();
+    if (texto.length === 1) return;
+    espera = setTimeout(() => {
+      // Mantém o tipo escolhido: o botão "Buscar" carrega o tipo atual (th:value), igual ao Enter
+      const botao = campo.form.querySelector('button[type="submit"]:not(.chip)');
+      const url = urlDoFormulario(campo.form, botao);
+      // Digitando, troca a URL sem encher o histórico (cada letra não vira um "voltar")
+      history.replaceState({ parcial: campo.closest('[data-parcial]').id }, '', url);
+      trocar(campo.closest('[data-parcial]'), url, false);
+    }, 350);
+  });
+
+  // Botões voltar/avançar: recarrega o bloco com a URL da vez
+  window.addEventListener('popstate', () => {
+    const regiao = document.querySelector('[data-parcial]');
+    if (regiao) trocar(regiao, location.pathname + location.search, false);
+  });
+  // A primeira entrada do histórico também precisa do estado, senão "voltar" até ela não troca nada
+  if (document.querySelector('[data-parcial]')) history.replaceState({ parcial: true }, '', location.href);
+})();
