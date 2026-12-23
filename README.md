@@ -1,22 +1,23 @@
 # Mordida
 
-A social app for keeping track of restaurants: mark the places you **have been** ("Já fui") or **want to go** ("Quero ir"), rate them, follow friends and see what they are marking in a feed. Restaurants near you are imported automatically from OpenStreetMap and shown on a map.
+**Mordida** is a social app for keeping track of restaurants: mark the places you **have been** ("Já fui") or **want to go** ("Quero ir"), rate them, follow friends and see what they are marking in a feed. Restaurants near you are imported automatically from OpenStreetMap and shown on a map.
 
 > The user interface is in Brazilian Portuguese.
 
 ## Features
 
 - **Accounts**: sign up, log in (JWT), and reset a forgotten password by email (single-use link, valid for 30 minutes).
-- **Your list**: type the name of a place and suggestions appear as you type, closest first. Add it as *Já fui* (rate it by clicking 1 to 5 stars, plus an optional comment) or *Quero ir*. Regular do not create restaurants; they pick from the ones in the app.
+- **Your list**: type the name of a place and suggestions appear as you type, closest first. Add it as *Já fui* (rate it by clicking 1 to 5 stars, plus an optional comment) or *Quero ir*. Regular users do not create restaurants; they pick from the ones in the app.
 - **Forgiving search**: searching by name ignores upper/lower case and accents and tolerates small typos ("bolsole" finds "Boussolé", "cafe do alemao" finds "Café do Alemão"). This runs in PostgreSQL with the `unaccent` and `pg_trgm` extensions.
 - **Explore**: search restaurants by name and filter by food type using icon chips (pizza, sushi, beer, ...). Tabs, chips and the search box update the results without reloading the page, and the URL follows along, so refresh, links and the back button still work.
 - **Map**: full-screen map with drop-shaped pins showing the food-type icon, colored by status. Search and filters run in the browser, with no page reload.
-- **Location by radius**: each user sets their city (or browser geolocation), and the app shows restaurants within 10 km. Coordinates are stored rounded to about 1 km for privacy.
-- **OpenStreetMap import**: when a user is in a region with no data yet, the API imports the 50 best-known restaurants of that area in the background. It uses Overpass, ranks results by how complete their OSM data is, and retries on failure.
+- **Location by radius**: each user sets their city (or browser geolocation), and "Perto de mim" shows restaurants within 10 km. Coordinates are stored rounded to about 1 km for privacy. Both distances below are set in `back/src/main/resources/application.yml` (`app.localizacao.raio-km` and `cobertura-km`).
+- **OpenStreetMap import**: each imported area ("zone") is a 10 km circle. When a user sets a location with no zone center within 7 km, the API imports the 50 best-known restaurants of that circle in the background. Nearby towns about 10 km apart, such as Londrina and Cambé, become separate zones. It uses Overpass, ranks results by how complete their OSM data is, and retries on failure.
+- **Instagram**: a restaurant can have the Instagram account of that branch, shown as a link on its page. Imports and the admin lookup fill it from OpenStreetMap when available; the admin can also set it by hand.
 - **Social**: follow other users, see their lists and a feed of their activity.
-- **Admin**: one admin account, defined in a local `.env` file. Only the admin registers restaurants: they type the name and address, and the app looks up the rest on OpenStreetMap (location, food type, Instagram) and fills the form for review. The admin can also delete users and restaurants and see or re-run imports.
+- **Admin**: one admin account, defined in a local `.env` file. Only the admin registers restaurants: they type the name and address, and the app looks up the rest on OpenStreetMap (location, food type, Instagram) and fills the form for review. The admin can also delete users and restaurants and see or re-run imports. The admin account does not keep a list of its own, so restaurant pages show it no "Já fui / Quero ir" block and no "+ Avaliar restaurante" button.
 - **Stays logged in**: the website session survives an app restart, so refreshing the page does not log you out. Log out from your own profile page.
-- **Design**: dark theme (`#0D0D0D` background, red `#E62E2D` accents, cream text), the app logo in the header, login screens, favicon and web app manifest, Plus Jakarta Sans and Inter fonts, card hover effects, a poster grid for lists, skeleton loaders and a floating "+ Avaliar restaurante" button.
+- **Design**: dark theme (`#0D0D0D` background, red `#E62E2D` accents, cream text), the app logo in the header, login screens, favicon and web app manifest, Plus Jakarta Sans and Inter fonts, card hover effects, a poster grid for lists, skeleton loaders and, for regular users, a floating "+ Avaliar restaurante" button.
 - **Fast static files**: CSS, JS, fonts and images get a content hash in their URL (`estilo-3f9a….css`) and are cached by the browser for 7 days. A changed file gets a new URL, so users never see stale styles. Fonts are self-hosted and preloaded.
 - **Validation on both sides**: forms are checked in the browser (red messages) and again on the server (Bean Validation) before any API call.
 
@@ -195,6 +196,7 @@ Public routes: `POST /auth/**`, `GET /restaurantes/**`, `GET /usuarios/**` and t
 ## Troubleshooting
 
 - **"Muitas tentativas de login erradas"**: 5 wrong passwords in 15 minutes block that account for the rest of the window. Wait, or restart the API to clear the counter.
+- **Everyone was logged out**: this happens after changing `JWT_SEGREDO`, because tokens signed with the old key stop being valid. Just log in again.
 - **"Formulário expirado"**: a form was sent without a valid CSRF token, usually from a tab left open after the session ended. Reload the page and try again.
 - **API does not start: "ADMIN_SENHA precisa ter pelo menos 12 caracteres"**: use a longer admin password in `back/.env`.
 - **Port already in use**: change it with `SERVER_PORT=...` (API) or start the website on another port. If you move the API, point the website to it with `API_URL`.
