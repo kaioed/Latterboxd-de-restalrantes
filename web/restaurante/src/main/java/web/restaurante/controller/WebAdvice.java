@@ -21,6 +21,9 @@ import web.restaurante.dto.StatusLista;
 import web.restaurante.dto.TipoComida;
 import web.restaurante.sessao.Sessao;
 
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
 /** Vale para todos os controllers: dados comuns das páginas e tratamento de erros. */
 @Slf4j
 @ControllerAdvice
@@ -77,10 +80,18 @@ public class WebAdvice {
      * controller (o Spring lê o arquivo primeiro), por isso é tratado aqui.
      */
     @ExceptionHandler(MaxUploadSizeExceededException.class)
-    public String arquivoGrande(RedirectAttributes redirect) {
+    public String arquivoGrande(HttpServletRequest request, RedirectAttributes redirect) {
+        // Fotos da avaliação (POST /restaurantes/5/lista): volta para a página do restaurante
+        Matcher avaliacao = AVALIACAO.matcher(request.getRequestURI());
+        if (avaliacao.matches()) {
+            redirect.addFlashAttribute("aviso", "Fotos grandes demais. Cada uma pode ter até 5 MB.");
+            return "redirect:/restaurantes/" + avaliacao.group(1);
+        }
         redirect.addFlashAttribute("aviso", "Foto grande demais. Escolha uma de até 5 MB.");
         return sessao.isLogado() ? "redirect:/usuarios/" + sessao.getUsuarioId() : "redirect:/";
     }
+
+    private static final Pattern AVALIACAO = Pattern.compile("/restaurantes/(\\d+)/lista");
 
     /** Não conseguiu nem conectar na API (back-end desligado?). */
     @ExceptionHandler(ResourceAccessException.class)

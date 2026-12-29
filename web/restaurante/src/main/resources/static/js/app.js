@@ -502,11 +502,12 @@ document.querySelectorAll('.estrelas-opcoes').forEach((grupo) => {
   atualizar();
 });
 
-// Formulário da lista: a nota só aparece em "Já fui"
+// Formulário da lista: a nota e as fotos só aparecem em "Já fui"
 document.querySelectorAll('form[data-avaliacao]').forEach((form) => {
-  const bloco = form.querySelector('.so-ja-fui');
+  const blocos = form.querySelectorAll('.so-ja-fui');
   const atualizar = () => {
-    bloco.hidden = form.querySelector('input[name="status"]:checked')?.value !== 'JA_FUI';
+    const jaFui = form.querySelector('input[name="status"]:checked')?.value === 'JA_FUI';
+    blocos.forEach((bloco) => { bloco.hidden = !jaFui; });
   };
   form.querySelectorAll('input[name="status"]').forEach((r) => r.addEventListener('change', atualizar));
   atualizar();
@@ -1004,4 +1005,170 @@ document.querySelectorAll('form[data-foto]').forEach((form) => {
   };
   campo.addEventListener('input', filtrar);
   filtrar();
+})();
+
+// ---------- Fotos da avaliação ----------
+// <fieldset data-fotos>: a pessoa escolhe até 4 fotos. Cada uma é reduzida no navegador
+// (lado maior de 1600 px, JPEG): uma foto de celular de 5 MB vira uns 300 KB, o envio fica
+// rápido e a foto sai em pé (o navegador aplica a rotação da câmera). As que já estão salvas
+// têm um "×": clicar marca para remover (e clicar de novo desmarca).
+document.querySelectorAll('[data-fotos]').forEach((campo) => {
+  const MAXIMO = Number(campo.dataset.maximo) || 4;
+  const LADO = 1600;
+  const entrada = campo.querySelector('[data-arquivos-fotos]');
+  const botaoAdicionar = campo.querySelector('[data-adicionar-foto]');
+  const previas = campo.querySelector('.previas-fotos');
+  const dica = campo.querySelector('[data-dica-fotos]');
+  const dicaPadrao = dica.textContent;
+  const form = campo.closest('form');
+  let novas = []; // File[] já reduzidos, na ordem escolhida
+  let trabalhando = 0;
+
+  const reduzir = async (arquivo) => {
+    const imagem = await createImageBitmap(arquivo, { imageOrientation: 'from-image' });
+    const escala = Math.min(1, LADO / Math.max(imagem.width, imagem.height));
+    const tela = document.createElement('canvas');
+    tela.width = Math.round(imagem.width * escala);
+    tela.height = Math.round(imagem.height * escala);
+    const ctx = tela.getContext('2d');
+    ctx.fillStyle = '#18181B'; // fundo para PNG transparente
+    ctx.fillRect(0, 0, tela.width, tela.height);
+    ctx.drawImage(imagem, 0, 0, tela.width, tela.height);
+    imagem.close();
+    const blob = await new Promise((ok) => tela.toBlob(ok, 'image/jpeg', 0.85));
+    return blob && new File([blob], 'foto.jpg', { type: 'image/jpeg' });
+  };
+
+  const mantidas = () => campo.querySelectorAll('.previa-foto.existente:not(.removida)').length;
+  const vagas = () => MAXIMO - mantidas() - novas.length;
+
+  // O input de arquivo do formulário passa a ter exatamente as fotos novas (já reduzidas)
+  const sincronizar = () => {
+    const troca = new DataTransfer();
+    novas.forEach((f) => troca.items.add(f));
+    entrada.files = troca.files;
+    botaoAdicionar.hidden = vagas() <= 0;
+    if (!trabalhando) dica.textContent = vagas() <= 0 ? `Limite de ${MAXIMO} fotos.` : dicaPadrao;
+  };
+
+  const mostrarNova = (arquivo) => {
+    const caixa = document.createElement('div');
+    caixa.className = 'previa-foto nova';
+    const img = document.createElement('img');
+    img.alt = '';
+    img.src = URL.createObjectURL(arquivo);
+    const tirar = document.createElement('button');
+    tirar.type = 'button';
+    tirar.className = 'tirar-foto';
+    tirar.setAttribute('aria-label', 'Tirar esta foto');
+    tirar.textContent = '×';
+    tirar.addEventListener('click', () => {
+      novas = novas.filter((f) => f !== arquivo);
+      URL.revokeObjectURL(img.src);
+      caixa.remove();
+      sincronizar();
+    });
+    caixa.append(img, tirar);
+    previas.insertBefore(caixa, botaoAdicionar);
+  };
+
+  entrada.addEventListener('change', async () => {
+    const escolhidas = [...entrada.files].filter((f) => f.type.startsWith('image/'));
+    const recusadas = entrada.files.length - escolhidas.length;
+    const cabem = escolhidas.slice(0, Math.max(0, vagas()));
+    const sobraram = escolhidas.length - cabem.length;
+    sincronizar(); // devolve ao input só as que já estavam (o change trocou tudo)
+    if (!cabem.length) {
+      if (sobraram) dica.textContent = `Cada avaliação pode ter no máximo ${MAXIMO} fotos.`;
+      return;
+    }
+    trabalhando++;
+    const salvar = form.querySelector('button[type="submit"]');
+    salvar.disabled = true;
+    dica.textContent = 'Preparando as fotos…';
+    for (const original of cabem) {
+      let pronta = original;
+      try {
+        pronta = (await reduzir(original)) || original;
+      } catch { /* formato que o navegador não abre: manda o original, a API decide */ }
+      if (pronta.size > 5 * 1024 * 1024) continue; // nem reduzida ficou leve: a API recusaria
+      novas.push(pronta);
+      mostrarNova(pronta);
+    }
+    trabalhando--;
+    salvar.disabled = false;
+    sincronizar();
+    if (sobraram) dica.textContent = `Só cabem ${MAXIMO} fotos: ${sobraram} ficou de fora.`;
+    else if (recusadas) dica.textContent = 'Alguns arquivos não eram imagens e ficaram de fora.';
+  });
+
+  // Fotos já salvas: o checkbox (escondido) é marcado ao clicar na foto
+  campo.querySelectorAll('[data-remover-foto]').forEach((caixa) => {
+    caixa.addEventListener('change', () => {
+      // Desmarcar a remoção só se ainda houver vaga
+      if (!caixa.checked && vagas() <= 0) {
+        caixa.checked = true;
+        dica.textContent = `Tire uma foto nova antes: o limite é ${MAXIMO}.`;
+        return;
+      }
+      caixa.closest('.previa-foto').classList.toggle('removida', caixa.checked);
+      sincronizar();
+    });
+  });
+
+  sincronizar();
+});
+
+// ---------- Visor de fotos ----------
+// Clicar numa foto de avaliação abre ela grande, por cima da página. Setas (ou deslizar no
+// celular) passam para as outras fotos da mesma avaliação; Esc ou clicar fora fecha.
+(() => {
+  if (!document.querySelector('[data-ampliar]')) return;
+  const visor = document.createElement('dialog');
+  visor.className = 'visor-foto';
+  visor.innerHTML = `
+    <img alt="">
+    <button type="button" class="visor-fechar" aria-label="Fechar">×</button>
+    <button type="button" class="visor-anterior" aria-label="Foto anterior">‹</button>
+    <button type="button" class="visor-proxima" aria-label="Próxima foto">›</button>
+    <span class="visor-contador"></span>`;
+  document.body.append(visor);
+  const img = visor.querySelector('img');
+  const contador = visor.querySelector('.visor-contador');
+  let fotos = [];
+  let atual = 0;
+
+  const mostrar = (i) => {
+    atual = (i + fotos.length) % fotos.length;
+    img.src = fotos[atual];
+    contador.textContent = fotos.length > 1 ? `${atual + 1} / ${fotos.length}` : '';
+    visor.classList.toggle('uma-so', fotos.length < 2);
+  };
+
+  document.addEventListener('click', (e) => {
+    const link = e.target.closest('[data-ampliar]');
+    if (!link) return;
+    e.preventDefault();
+    const galeria = link.closest('[data-galeria]');
+    const links = galeria ? [...galeria.querySelectorAll('[data-ampliar]')] : [link];
+    fotos = links.map((a) => a.href);
+    mostrar(links.indexOf(link));
+    visor.showModal();
+  });
+  visor.querySelector('.visor-fechar').addEventListener('click', () => visor.close());
+  visor.querySelector('.visor-anterior').addEventListener('click', () => mostrar(atual - 1));
+  visor.querySelector('.visor-proxima').addEventListener('click', () => mostrar(atual + 1));
+  visor.addEventListener('click', (e) => { if (e.target === visor) visor.close(); }); // fora da foto
+  visor.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft') mostrar(atual - 1);
+    if (e.key === 'ArrowRight') mostrar(atual + 1);
+  });
+  let inicioX = null;
+  visor.addEventListener('touchstart', (e) => { inicioX = e.touches[0].clientX; }, { passive: true });
+  visor.addEventListener('touchend', (e) => {
+    if (inicioX === null || fotos.length < 2) return;
+    const dx = e.changedTouches[0].clientX - inicioX;
+    if (Math.abs(dx) > 50) mostrar(atual + (dx < 0 ? 1 : -1));
+    inicioX = null;
+  });
 })();

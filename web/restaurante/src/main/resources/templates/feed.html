@@ -4,7 +4,7 @@
 <body>
 <header th:replace="~{fragmentos :: topo}"></header>
 
-<main>
+<main class="pagina-feed">
   <h1>Feed</h1>
   <p class="discreto">O que as pessoas que você segue andam marcando.</p>
 
@@ -12,7 +12,7 @@
     <article th:each="f : ${pagina.itens}" class="cartao item-feed"
              th:with="r=${f.avaliacao.restaurante}, a=${f.avaliacao}">
       <th:block th:replace="~{fragmentos :: avatar(${f.usuario}, '')}"></th:block>
-      <div>
+      <div class="corpo-feed">
         <p>
           <a th:href="@{/usuarios/{id}(id=${f.usuario.id})}"><strong th:text="${f.usuario.nome}">Fulano</strong></a>
           <span th:text="${a.status.name() == 'JA_FUI'} ? 'foi em' : 'quer ir em'">foi em</span>
@@ -20,6 +20,7 @@
         </p>
         <th:block th:if="${a.nota}"><span th:replace="~{fragmentos :: estrelas(${a.nota})}"></span></th:block>
         <p th:if="${a.comentario}" class="comentario" th:text="${a.comentario}">Comentário</p>
+        <div th:replace="~{fragmentos :: galeriaFotos(${a.fotos}, ${r.nome})}"></div>
         <small class="discreto linha-tipo">
           <span th:replace="~{fragmentos :: iconeTipo(${r.tipoComida}, 'mini')}"></span>
           <th:block th:text="${r.tipoComida.rotulo + ' · ' + @datas.formatar(a.atualizadoEm ?: a.criadoEm)}"></th:block>

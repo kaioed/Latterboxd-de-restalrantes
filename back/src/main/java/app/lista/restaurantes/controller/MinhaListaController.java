@@ -6,10 +6,12 @@ import app.lista.restaurantes.dto.ListaItemResponse;
 import app.lista.restaurantes.entity.StatusLista;
 import app.lista.restaurantes.entity.TipoComida;
 import app.lista.restaurantes.security.UsuarioLogado;
+import app.lista.restaurantes.service.FotoAvaliacaoService;
 import app.lista.restaurantes.service.ListaService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -20,8 +22,10 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
@@ -35,6 +39,7 @@ import java.util.List;
 public class MinhaListaController {
 
     private final ListaService service;
+    private final FotoAvaliacaoService fotoService;
 
     // GET /me/lista?status=JA_FUI&tipo=PIZZA  (os dois filtros são opcionais)
     @GetMapping
@@ -61,5 +66,21 @@ public class MinhaListaController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void remover(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id) {
         service.remover(UsuarioLogado.id(jwt), id);
+    }
+
+    // ---------- Fotos da avaliação ----------
+
+    // POST /me/lista/7/fotos  (multipart/form-data, uma ou mais partes "fotos")  ->  todas as fotos do item
+    @PostMapping(value = "/{id}/fotos", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @ResponseStatus(HttpStatus.CREATED)
+    public List<String> enviarFotos(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id,
+                                    @RequestPart("fotos") List<MultipartFile> fotos) {
+        return fotoService.adicionar(UsuarioLogado.id(jwt), id, fotos);
+    }
+
+    @DeleteMapping("/{id}/fotos/{fotoId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void removerFoto(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id, @PathVariable Long fotoId) {
+        fotoService.remover(UsuarioLogado.id(jwt), id, fotoId);
     }
 }

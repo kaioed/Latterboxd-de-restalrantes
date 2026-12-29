@@ -142,6 +142,18 @@
         th:class="'avatar ' + ${classe}" aria-hidden="true" th:text="${usuario.iniciais()}">AB</span>
 </th:block>
 
+<!--
+  Fotos tiradas no restaurante, em miniaturas. Clicar abre a foto grande (o app.js mostra
+  num visor; sem JavaScript, o link abre a imagem).
+-->
+<div th:fragment="galeriaFotos(fotos, nome)" th:if="${!#lists.isEmpty(fotos)}"
+     th:class="|galeria-fotos fotos-${#lists.size(fotos)}|" data-galeria>
+  <a th:each="url, i : ${fotos}" th:href="@{${url}}" class="foto-avaliacao" data-ampliar
+     th:aria-label="|Foto ${i.count} de ${#lists.size(fotos)} em ${nome}|">
+    <img th:src="@{${url}}" alt="" loading="lazy" decoding="async">
+  </a>
+</div>
+
 <span th:fragment="estrelas(nota)" class="estrelas" th:aria-label="|Nota ${nota} de 5|"
       th:text="${#strings.repeat('★', nota) + #strings.repeat('☆', 5 - nota)}">★★★☆☆</span>
 

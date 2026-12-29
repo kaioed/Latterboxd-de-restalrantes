@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import web.restaurante.client.ApiClient;
 import web.restaurante.client.ApiException;
@@ -23,6 +24,10 @@ import web.restaurante.dto.RestauranteResponse;
 import web.restaurante.form.AvaliacaoForm;
 import web.restaurante.form.RestauranteForm;
 import web.restaurante.sessao.Sessao;
+
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Detalhe, cadastro e edição de restaurante, e o formulário "Minha lista" do detalhe.
@@ -55,21 +60,31 @@ public class RestauranteController {
         return "restaurante";
     }
 
+    /**
+     * Salva a avaliação e depois as fotos (o formulário é multipart/form-data):
+     * fotos: as novas, já reduzidas pelo app.js; removerFotos: ids das que a pessoa marcou para tirar.
+     */
     @PostMapping("/{id}/lista")
     public String salvarNaLista(@PathVariable Long id,
                                 @Valid @ModelAttribute("avaliacao") AvaliacaoForm form, BindingResult erros,
+                                @RequestParam(required = false) List<MultipartFile> fotos,
+                                @RequestParam(required = false) List<Long> removerFotos,
                                 Model model, RedirectAttributes redirect) {
         if (form.faltaNota()) {
             erros.rejectValue("nota", "obrigatoria", "Dê uma nota de 1 a 5 para \"Já fui\"");
         }
         if (!erros.hasErrors()) {
             try {
-                if (form.getItemId() != null) {
-                    api.atualizarItem(form.getItemId(), form.paraAtualizacao());
+                Long itemId = form.getItemId();
+                if (itemId != null) {
+                    api.atualizarItem(itemId, form.paraAtualizacao());
                 } else {
-                    api.adicionarNaLista(form.paraInclusao(id));
+                    itemId = api.adicionarNaLista(form.paraInclusao(id)).id();
                 }
-                redirect.addFlashAttribute("aviso", "Salvo na sua lista!");
+                // "Quero ir" não tem fotos (a API já apagou as que existiam)
+                String avisoFotos = form.getStatus() == StatusLista.JA_FUI
+                        ? salvarFotos(itemId, fotos, removerFotos) : null;
+                redirect.addFlashAttribute("aviso", avisoFotos != null ? avisoFotos : "Salvo na sua lista!");
                 return "redirect:/restaurantes/" + id;
             } catch (ApiException e) {
                 if (!e.isErroDoFormulario()) {
@@ -81,6 +96,36 @@ public class RestauranteController {
         // Deu erro: mostra a mesma página com o formulário e as mensagens
         montarDetalhe(model, api.buscarRestaurante(id), meuItem(id), true);
         return "restaurante";
+    }
+
+    /**
+     * Tira as fotos marcadas e envia as novas. A avaliação já foi salva: se as fotos derem erro
+     * (não é imagem, passou de 4...), devolve o aviso para mostrar, em vez de perder o resto.
+     */
+    private String salvarFotos(Long itemId, List<MultipartFile> fotos, List<Long> removerFotos) {
+        try {
+            if (removerFotos != null) {
+                removerFotos.forEach(fotoId -> api.removerFotoAvaliacao(itemId, fotoId));
+            }
+            List<byte[]> novas = new ArrayList<>();
+            for (MultipartFile foto : fotos == null ? List.<MultipartFile>of() : fotos) {
+                if (!foto.isEmpty()) {
+                    novas.add(foto.getBytes());
+                }
+            }
+            if (!novas.isEmpty()) {
+                api.enviarFotosAvaliacao(itemId, novas);
+            }
+            return null;
+        } catch (ApiException e) {
+            // 400: não era imagem / passou do limite; 404: foto já removida; 413: grande demais
+            if (!e.isErroDoFormulario() && e.getStatus() != 404 && e.getStatus() != 413) {
+                throw e;
+            }
+            return "Avaliação salva, mas as fotos não: " + e.getMessage();
+        } catch (IOException e) {
+            return "Avaliação salva, mas não deu para ler as fotos. Tente de novo.";
+        }
     }
 
     private void montarDetalhe(Model model, RestauranteResponse r, ListaItemResponse item, boolean mostrarFormulario) {

@@ -24,7 +24,7 @@ class ListaServiceTest {
     private final ListaItemRepository itens = mock(ListaItemRepository.class);
     private final RestauranteRepository restaurantes = mock(RestauranteRepository.class);
     private final UsuarioRepository usuarios = mock(UsuarioRepository.class);
-    private final ListaService service = new ListaService(itens, restaurantes, usuarios);
+    private final ListaService service = new ListaService(itens, restaurantes, usuarios, mock(FotoAvaliacaoService.class));
 
     @BeforeEach
     void restauranteExiste() {

@@ -145,8 +145,9 @@ public class ApiClient {
         return enviar(api.get().uri(filtrosDeLista("/me/lista", status, tipo)), new ParameterizedTypeReference<>() {});
     }
 
-    public void adicionarNaLista(ListaItemRequest dados) {
-        enviar(api.post().uri("/me/lista").contentType(MediaType.APPLICATION_JSON).body(dados), null);
+    public ListaItemResponse adicionarNaLista(ListaItemRequest dados) {
+        return enviar(api.post().uri("/me/lista").contentType(MediaType.APPLICATION_JSON).body(dados),
+                new ParameterizedTypeReference<>() {});
     }
 
     public void atualizarItem(Long itemId, ListaItemAtualizacaoRequest dados) {
@@ -155,6 +156,25 @@ public class ApiClient {
 
     public void removerItem(Long itemId) {
         enviar(api.delete().uri("/me/lista/{id}", itemId), null);
+    }
+
+    // ---------- Fotos da avaliação ----------
+
+    /** Envia fotos (JPEG, PNG...) para um item da minha lista, todas no mesmo pedido. */
+    public void enviarFotosAvaliacao(Long itemId, List<byte[]> imagens) {
+        LinkedMultiValueMap<String, Object> corpo = new LinkedMultiValueMap<>();
+        imagens.forEach(imagem -> corpo.add("fotos", arquivo(imagem)));
+        enviar(api.post().uri("/me/lista/{id}/fotos", itemId).contentType(MediaType.MULTIPART_FORM_DATA).body(corpo),
+                null);
+    }
+
+    public void removerFotoAvaliacao(Long itemId, Long fotoId) {
+        enviar(api.delete().uri("/me/lista/{id}/fotos/{fotoId}", itemId, fotoId), null);
+    }
+
+    /** Os bytes (JPEG) de uma foto de avaliação. ApiException 404 se não existe. */
+    public byte[] fotoAvaliacao(Long fotoId) {
+        return enviar(api.get().uri("/avaliacoes/fotos/{id}", fotoId), new ParameterizedTypeReference<>() {});
     }
 
     // ---------- Pessoas e feed ----------
@@ -188,6 +208,14 @@ public class ApiClient {
 
     /** Envia a foto como multipart (campo "foto"). A API trata a imagem e devolve meu novo resumo. */
     public UsuarioResumo enviarFoto(byte[] imagem) {
+        LinkedMultiValueMap<String, Object> corpo = new LinkedMultiValueMap<>();
+        corpo.add("foto", arquivo(imagem));
+        return enviar(api.post().uri("/me/foto").contentType(MediaType.MULTIPART_FORM_DATA).body(corpo),
+                new ParameterizedTypeReference<>() {});
+    }
+
+    /** Uma parte de arquivo de um envio multipart. */
+    private static HttpEntity<ByteArrayResource> arquivo(byte[] imagem) {
         // O nome do arquivo (getFilename) é o que faz a parte ir como arquivo, e não como texto
         ByteArrayResource arquivo = new ByteArrayResource(imagem) {
             @Override
@@ -197,10 +225,7 @@ public class ApiClient {
         };
         HttpHeaders cabecalhos = new HttpHeaders();
         cabecalhos.setContentType(MediaType.APPLICATION_OCTET_STREAM);
-        LinkedMultiValueMap<String, Object> corpo = new LinkedMultiValueMap<>();
-        corpo.add("foto", new HttpEntity<>(arquivo, cabecalhos));
-        return enviar(api.post().uri("/me/foto").contentType(MediaType.MULTIPART_FORM_DATA).body(corpo),
-                new ParameterizedTypeReference<>() {});
+        return new HttpEntity<>(arquivo, cabecalhos);
     }
 
     public void removerFoto() {

@@ -20,7 +20,7 @@ import java.io.IOException;
 import java.time.Duration;
 
 /**
- * Foto de perfil. A imagem fica na API; este site só repassa: o navegador pede
+ * Foto de perfil e fotos das avaliações. A imagem fica na API; este site só repassa: o navegador pede
  * /usuarios/5/foto aqui e nós buscamos na API (o navegador não fala com a API direto).
  */
 @Controller
@@ -68,6 +68,22 @@ public class FotoController {
                     .contentType(MediaType.IMAGE_JPEG)
                     .cacheControl(CacheControl.maxAge(Duration.ofDays(7)).cachePrivate())
                     .body(api.foto(id));
+        } catch (ApiException e) {
+            if (e.getStatus() == 404) {
+                return ResponseEntity.notFound().build();
+            }
+            throw e;
+        }
+    }
+
+    // GET /avaliacoes/fotos/12  ->  image/jpeg. A foto de um id nunca muda, então o cache pode ser longo.
+    @GetMapping("/avaliacoes/fotos/{id}")
+    public ResponseEntity<byte[]> verFotoAvaliacao(@PathVariable Long id) {
+        try {
+            return ResponseEntity.ok()
+                    .contentType(MediaType.IMAGE_JPEG)
+                    .cacheControl(CacheControl.maxAge(Duration.ofDays(30)).cachePrivate())
+                    .body(api.fotoAvaliacao(id));
         } catch (ApiException e) {
             if (e.getStatus() == 404) {
                 return ResponseEntity.notFound().build();

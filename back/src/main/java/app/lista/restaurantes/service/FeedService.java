@@ -10,6 +10,9 @@ import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
+import java.util.Map;
+
 @Service
 @RequiredArgsConstructor
 public class FeedService {
@@ -17,6 +20,7 @@ public class FeedService {
     private static final int TAMANHO_MAXIMO = 50;
 
     private final ListaItemRepository listaRepository;
+    private final FotoAvaliacaoService fotoService;
 
     @Transactional(readOnly = true)
     public PaginaResponse<FeedItemResponse> feed(Long usuarioId, int pagina, int tamanho) {
@@ -25,8 +29,9 @@ public class FeedService {
         int t = Math.min(Math.max(tamanho, 1), TAMANHO_MAXIMO);
 
         Slice<ListaItem> fatia = listaRepository.buscarFeed(usuarioId, PageRequest.of(p, t));
+        Map<Long, List<String>> fotos = fotoService.urls(fatia.getContent().stream().map(ListaItem::getId).toList());
         return new PaginaResponse<>(
-                fatia.getContent().stream().map(FeedItemResponse::de).toList(),
+                fatia.getContent().stream().map(i -> FeedItemResponse.de(i, fotos.get(i.getId()))).toList(),
                 p, t, fatia.hasNext());
     }
 }

@@ -37,7 +37,7 @@ public class SecurityConfig {
                                 "/auth/esqueci-senha", "/auth/redefinir-senha").permitAll()
                         // A lista de todas as pessoas só para quem está logado (vem antes da regra pública abaixo)
                         .requestMatchers(HttpMethod.GET, "/usuarios/todos").authenticated()
-                        .requestMatchers(HttpMethod.GET, "/restaurantes/**", "/usuarios/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/restaurantes/**", "/usuarios/**", "/avaliacoes/fotos/**").permitAll()
                         // Só o administrador
                         .requestMatchers("/admin/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/restaurantes/**").hasRole("ADMIN")

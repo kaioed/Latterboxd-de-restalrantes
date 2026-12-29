@@ -100,7 +100,7 @@ public class FotoService {
         return paraJpeg(reduzir(recortarQuadrado(original), LADO));
     }
 
-    private static BufferedImage ler(InputStream entrada) throws IOException {
+    static BufferedImage ler(InputStream entrada) throws IOException {
         try (ImageInputStream imagem = ImageIO.createImageInputStream(entrada)) {
             Iterator<ImageReader> leitores = imagem == null ? null : ImageIO.getImageReaders(imagem);
             if (leitores == null || !leitores.hasNext()) {
@@ -142,28 +142,47 @@ public class FotoService {
         int tamanho = imagem.getWidth();
         do {
             tamanho = Math.max(lado, tamanho / 2);
-            atual = desenhar(atual, tamanho);
+            atual = desenhar(atual, tamanho, tamanho);
         } while (tamanho > lado);
         return atual;
     }
 
-    /** Desenha a imagem numa nova, RGB (sem transparência), com o lado pedido. */
-    private static BufferedImage desenhar(BufferedImage origem, int lado) {
-        BufferedImage destino = new BufferedImage(lado, lado, BufferedImage.TYPE_INT_RGB);
+    /**
+     * Para as fotos de avaliação: mantém o formato (sem cortar) e reduz, em etapas, até o lado
+     * maior ter no máximo maiorLado. Foto que já é menor só é regravada (perde os metadados).
+     */
+    static BufferedImage reduzirProporcional(BufferedImage imagem, int maiorLado) {
+        int largura = imagem.getWidth();
+        int altura = imagem.getHeight();
+        double escalaFinal = Math.min(1.0, (double) maiorLado / Math.max(largura, altura));
+        int larguraFinal = Math.max(1, (int) Math.round(largura * escalaFinal));
+        int alturaFinal = Math.max(1, (int) Math.round(altura * escalaFinal));
+        BufferedImage atual = imagem;
+        do {
+            largura = Math.max(larguraFinal, largura / 2);
+            altura = Math.max(alturaFinal, altura / 2);
+            atual = desenhar(atual, largura, altura);
+        } while (largura > larguraFinal || altura > alturaFinal);
+        return atual;
+    }
+
+    /** Desenha a imagem numa nova, RGB (sem transparência), com o tamanho pedido. */
+    private static BufferedImage desenhar(BufferedImage origem, int largura, int altura) {
+        BufferedImage destino = new BufferedImage(largura, altura, BufferedImage.TYPE_INT_RGB);
         Graphics2D g = destino.createGraphics();
         try {
             g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
             g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
             g.setColor(FUNDO);
-            g.fillRect(0, 0, lado, lado);
-            g.drawImage(origem, 0, 0, lado, lado, null);
+            g.fillRect(0, 0, largura, altura);
+            g.drawImage(origem, 0, 0, largura, altura, null);
         } finally {
             g.dispose();
         }
         return destino;
     }
 
-    private static byte[] paraJpeg(BufferedImage imagem) {
+    static byte[] paraJpeg(BufferedImage imagem) {
         ImageWriter escritor = ImageIO.getImageWritersByFormatName("jpeg").next();
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         try (ImageOutputStream saida = ImageIO.createImageOutputStream(bytes)) {

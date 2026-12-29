@@ -18,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -26,11 +27,15 @@ public class ListaService {
     private final ListaItemRepository listaRepository;
     private final RestauranteRepository restauranteRepository;
     private final UsuarioRepository usuarioRepository;
+    private final FotoAvaliacaoService fotoService;
 
     @Transactional(readOnly = true)
     public List<ListaItemResponse> listar(Long usuarioId, StatusLista status, TipoComida tipo) {
-        return listaRepository.buscarDoUsuario(usuarioId, status, tipo).stream()
-                .map(ListaItemResponse::de)
+        List<ListaItem> itens = listaRepository.buscarDoUsuario(usuarioId, status, tipo);
+        // As fotos de todos os itens num SELECT só (em vez de um por item)
+        Map<Long, List<String>> fotos = fotoService.urls(itens.stream().map(ListaItem::getId).toList());
+        return itens.stream()
+                .map(i -> ListaItemResponse.de(i, fotos.get(i.getId())))
                 .toList();
     }
 
@@ -52,15 +57,19 @@ public class ListaService {
         item.setRestaurante(restaurante);
         aplicar(item, dados.status(), dados.nota(), dados.comentario(), dados.dataVisita());
 
-        return ListaItemResponse.de(listaRepository.save(item));
+        return ListaItemResponse.de(listaRepository.save(item), List.of()); // item novo: ainda sem fotos
     }
 
     @Transactional
     public ListaItemResponse atualizar(Long usuarioId, Long itemId, ListaItemAtualizacaoRequest dados) {
         ListaItem item = buscarDoUsuario(usuarioId, itemId);
         aplicar(item, dados.status(), dados.nota(), dados.comentario(), dados.dataVisita());
+        if (item.getStatus() == StatusLista.QUERO_IR) {
+            fotoService.removerTodas(itemId); // "Quero ir" não tem avaliação, então não tem fotos
+        }
         // saveAndFlush força o UPDATE agora, para o atualizadoEm da resposta já vir novo
-        return ListaItemResponse.de(listaRepository.saveAndFlush(item));
+        ListaItem salvo = listaRepository.saveAndFlush(item);
+        return ListaItemResponse.de(salvo, fotoService.urls(List.of(itemId)).get(itemId));
     }
 
     @Transactional

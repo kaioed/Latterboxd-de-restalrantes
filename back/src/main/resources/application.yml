@@ -48,11 +48,12 @@ spring:
         format_sql: true
     show-sql: false
 
-  # Foto de perfil: o arquivo enviado pode ter até 5 MB (a API reduz e guarda bem menos)
+  # Fotos (perfil e avaliação): cada arquivo pode ter até 5 MB (a API reduz e guarda bem menos).
+  # Uma avaliação recebe até 4 fotos de uma vez, por isso o envio inteiro vai até 21 MB.
   servlet:
     multipart:
       max-file-size: 5MB
-      max-request-size: 6MB
+      max-request-size: 21MB
 
   flyway:
     enabled: true

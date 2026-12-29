@@ -16,6 +16,7 @@
 - **Restaurant page**: food-type icon, name, address, the Instagram link, a **Como chegar** button with a pin icon that opens directions in Google Maps, and a small map. Who registered the restaurant is not shown there; the admin sees it in the restaurant table of the admin page.
 - **Social**: the "Amigos" page (it used to be called "Pessoas") lists every regular user of Mordida, the admin excluded, as cards with a photo and a Seguir/Seguindo button. People you follow come first, under "Você segue", and the rest under "Descubra pessoas". The search box filters the cards by name as you type, ignoring accents. Following or unfollowing keeps you on the page. You can also open anyone's profile and list, and see your friends' activity in the feed.
 - **Profile photo**: on your profile, click "Adicionar foto" and pick an image (JPG, PNG, GIF or WebP, up to 5 MB). The browser crops and shrinks it before sending, and the API stores it as a 320×320 JPEG in the database. Re-encoding the image also drops its metadata, such as the camera's GPS location. The photo shows in the header, on the profile, on the Amigos page and in the feed.
+- **Review photos**: when you mark a place as "Já fui", you can attach up to 4 photos you took there. The browser shrinks each one (longest side 1600 px, JPEG) and shows a preview before you save. The API re-encodes them and drops their metadata. Photos you already saved get an "×" to remove them. The photos show as a gallery in the feed and on the restaurant page, and clicking one opens it full screen; use the arrows, or swipe on a phone, to see the others. Switching a review to "Quero ir" deletes its photos.
 - **Admin**: one admin account, defined in a local `.env` file. Only the admin registers restaurants: they type the name and address, and the app looks up the rest on OpenStreetMap (location, food type, Instagram) and fills the form for review. When the lookup finds the place on OpenStreetMap, the restaurant is saved with that place's id, so later imports never bring it in a second time (even if the name on OpenStreetMap is wrong). The admin can also delete users and restaurants and see or re-run imports. The admin account does not keep a list of its own, so restaurant pages show it no "Já fui / Quero ir" block and no "+ Avaliar restaurante" button.
 - **Stays logged in**: the website session survives an app restart, so refreshing the page does not log you out. Log out with the exit icon at the right end of the top menu.
 - **Design**: dark theme (`#0D0D0D` background, red `#E62E2D` accents, cream text), the app logo in the header, login screens, favicon and web app manifest, Plus Jakarta Sans and Inter fonts, card hover effects, a header whose main links sit in a track with a sliding red pill (it follows the mouse and glides from the old page to the new one) and that shrinks as you scroll, animated page changes (View Transitions where the browser supports them, otherwise a fade and a loading bar), buttons in red gradient pills that lift on hover, let a shine pass over them, send a ripple from the point you click and show a spinner while a form is being sent, "Já fui / Quero ir" choices with custom radio dots, a poster grid for lists, skeleton loaders and, for regular users, a floating "+ Avaliar restaurante" button.
@@ -143,7 +144,7 @@ back/
     │   └── config/              # async, CORS, OpenAPI
     └── resources/
         ├── application.yml
-        └── db/migration/        # Flyway migrations V1..V9 (V8: accent-insensitive search, V9: profile photos)
+        └── db/migration/        # Flyway migrations V1..V10 (V8: accent-insensitive search, V9: profile photos, V10: review photos)
 
 web/restaurante/
 └── src/main/
@@ -184,10 +185,13 @@ web/restaurante/
 | `POST /me/foto` (multipart, field `foto`), `DELETE /me/foto` | Upload or remove your profile photo. |
 | `GET /usuarios/{id}/foto` | A user's profile photo (`image/jpeg`). |
 | `GET /feed` | Activity of the people you follow. |
+| `POST /me/lista/{id}/fotos` | Adds photos to one of your "Já fui" reviews (multipart, one or more `fotos` parts, up to 4 per review). |
+| `DELETE /me/lista/{id}/fotos/{fotoId}` | Removes one of those photos. |
+| `GET /avaliacoes/fotos/{fotoId}` | A review photo (`image/jpeg`). Public. |
 | `GET /admin/restaurantes/pesquisa?nome&endereco` | Admin only: looks up a restaurant on OpenStreetMap from its name and address. Saves nothing. |
 | `/admin/usuarios`, `/admin/zonas`, `/admin/zonas/{id}/importar` | Admin only. |
 
-Public routes: `POST /auth/**`, `GET /restaurantes/**`, `GET /usuarios/**` (except `/usuarios/todos`) and the Swagger docs. Everything else needs an `Authorization: Bearer <token>` header. See Swagger for the full request and response formats.
+Public routes: `POST /auth/**`, `GET /restaurantes/**`, `GET /usuarios/**` (except `/usuarios/todos`), `GET /avaliacoes/fotos/**` and the Swagger docs. Everything else needs an `Authorization: Bearer <token>` header. See Swagger for the full request and response formats.
 
 ## Security
 
