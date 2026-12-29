@@ -31,6 +31,11 @@
 		<springdoc.version>3.2.1</springdoc.version>
 	</properties>
 	<dependencies>
+		<!-- /actuator/health: o Render usa para saber se o app subiu e está respondendo -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-actuator</artifactId>
+		</dependency>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-data-jpa</artifactId>

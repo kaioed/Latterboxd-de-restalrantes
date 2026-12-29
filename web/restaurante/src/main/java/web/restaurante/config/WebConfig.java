@@ -22,7 +22,8 @@ public class WebConfig implements WebMvcConfigurer {
                         "/entrar", "/cadastrar",
                         "/esqueci-senha", "/redefinir-senha",
                         "/css/**", "/js/**", "/img/**", "/fonts/**", "/favicon.ico", "/manifest.json",
-                        "/error");
+                        "/error",
+                        "/actuator/health"); // o Render confere por aqui se o site está de pé
 
         // Todo POST precisa do token CSRF (o login vem antes: sem login, já foi para /entrar)
         registry.addInterceptor(csrfInterceptor).addPathPatterns("/**");

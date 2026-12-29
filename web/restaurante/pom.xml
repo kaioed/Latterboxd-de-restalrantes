@@ -30,6 +30,11 @@
 		<java.version>27</java.version>
 	</properties>
 	<dependencies>
+		<!-- /actuator/health: o Render usa para saber se o app subiu e está respondendo -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-actuator</artifactId>
+		</dependency>
 		<!-- Páginas HTML montadas no servidor com Thymeleaf -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>

@@ -1,0 +1,60 @@
+# Blueprint do Render: cria a API e o site de uma vez (Render > New > Blueprint > este repositório).
+# O banco fica no Neon (PostgreSQL grátis); veja a seção "Deploy" do README.
+# Cada push na main atualiza o serviço cuja pasta (rootDir) mudou.
+#
+# "sync: false" = o Render pede o valor no painel ao criar o Blueprint. Os segredos ficam
+# só lá: nunca coloque senha neste arquivo, ele vai para o GitHub.
+services:
+  # API REST (pasta back/)
+  - type: web
+    name: mordida-api
+    runtime: docker
+    plan: free
+    region: virginia          # perto do Neon em "AWS US East 1 (N. Virginia)"
+    rootDir: back
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /actuator/health
+    envVars:
+      # Banco do Neon, conexão direta (sem "-pooler" no endereço, por causa do Flyway). Exemplo:
+      # jdbc:postgresql://ep-nome-123456.us-east-1.aws.neon.tech/neondb?sslmode=require
+      - key: DB_URL
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_POOL
+        value: "5"
+      # Chave que assina os logins (JWT): o Render gera uma aleatória
+      - key: JWT_SEGREDO
+        generateValue: true
+      # Conta de administrador (senha com 12 caracteres ou mais)
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_SENHA
+        sync: false
+      # Endereço do site, usado no link do e-mail de troca de senha (ex.: https://mordida-web.onrender.com)
+      - key: FRONT_URL
+        sync: false
+
+  # Site Thymeleaf (pasta web/restaurante/)
+  - type: web
+    name: mordida-web
+    runtime: docker
+    plan: free
+    region: virginia
+    rootDir: web/restaurante
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /actuator/health
+    envVars:
+      # Endereço público da API (ex.: https://mordida-api.onrender.com)
+      - key: API_URL
+        sync: false
+      # No plano grátis a API "dorme"; a primeira chamada espera ela acordar
+      - key: API_TIMEOUT_RESPOSTA
+        value: 120s
+      # Atrás do HTTPS do Render
+      - key: FORWARD_HEADERS
+        value: framework
+      - key: COOKIE_SEGURO
+        value: "true"

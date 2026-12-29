@@ -31,7 +31,11 @@ server:
     max-swallow-size: 25MB
   # A API (pasta back/) roda na 8082; este projeto (as páginas) roda na 8081.
   # A 8080 ficou de fora porque nesta máquina ela é usada pelo e-SUS.
-  port: 8081
+  # No Render a porta vem da variável PORT.
+  port: ${PORT:8081}
+  # Atrás do HTTPS do Render: "framework" faz o app confiar nos cabeçalhos X-Forwarded-*
+  # (endereço e https) que o Render envia. Na sua máquina fica "none".
+  forward-headers-strategy: ${FORWARD_HEADERS:none}
   servlet:
     session:
       # Quanto tempo o login dura sem uso
@@ -48,6 +52,9 @@ server:
         # "lax": o navegador não envia o cookie da sessão em formulários (POST) vindos
         # de outros sites. Protege contra CSRF enquanto não usamos Spring Security aqui.
         same-site: lax
+        # Só envia o cookie da sessão por HTTPS. Ligado no Render (COOKIE_SEGURO=true);
+        # na sua máquina, que usa http://localhost, fica desligado.
+        secure: ${COOKIE_SEGURO:false}
 
 # Endereço da API (pasta back/). Pode ser trocado pela variável de ambiente API_URL.
 api:

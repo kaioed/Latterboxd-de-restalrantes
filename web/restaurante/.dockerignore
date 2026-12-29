@@ -1,0 +1,6 @@
+# Fica fora da imagem: o que é gerado na compilação e os segredos locais
+target/
+.env
+*.log
+.vscode/
+.idea/

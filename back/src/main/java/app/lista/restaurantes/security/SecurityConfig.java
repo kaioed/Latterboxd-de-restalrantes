@@ -44,6 +44,8 @@ public class SecurityConfig {
                         // Cadastrar restaurante: só o admin (usuários adicionam os existentes à lista)
                         .requestMatchers(HttpMethod.POST, "/restaurantes").hasRole("ADMIN")
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**", "/error").permitAll()
+                        // Usado pelo Render para saber se a API está de pé (responde só {"status":"UP"})
+                        .requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
                         // Todo o resto exige token válido
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth -> oauth
