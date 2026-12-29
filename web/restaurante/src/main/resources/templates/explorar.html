@@ -118,11 +118,11 @@
   </aside>
 
   <!-- data-mapa-busca: o app.js põe um pino para cada <li> da lista -->
-  <!-- data-centro-*: o mapa abre na região do usuário; data-circulo: desenha o raio ("Perto de mim") -->
+  <!-- data-centro-*: o mapa abre na região do usuário -->
   <!-- data-sprite: arquivo dos ícones, usado dentro dos pinos -->
   <div class="mapa mapa-cheio" data-mapa-busca=".lista-mapa li"
        th:data-centro-lat="${centro?.latitude}" th:data-centro-lng="${centro?.longitude}"
-       th:data-raio-km="${centro?.raioKm}" th:data-circulo="${perto}"
+       th:data-raio-km="${centro?.raioKm}"
        th:data-sprite="@{/img/tipos.svg}"></div>
 </main>
 

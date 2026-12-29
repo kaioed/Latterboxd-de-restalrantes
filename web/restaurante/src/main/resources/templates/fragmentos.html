@@ -4,7 +4,7 @@
 
 <head th:fragment="head(titulo)">
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title th:text="${titulo} + ' · Mordida'">Mordida</title>
   <!-- Leaflet (mapa). O "integrity" garante que o arquivo baixado não foi alterado. -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
@@ -53,8 +53,8 @@
   de login e do mapa (lá o CSS esconde: o canto é dos botões de zoom).
 -->
 <a th:fragment="botaoFlutuante" th:if="${@sessao.logado and !@sessao.admin and caminho != '/lista/adicionar'}"
-   class="botao-flutuante" th:href="@{/lista/adicionar}">
-  <span class="mais" aria-hidden="true">+</span> Avaliar restaurante
+   class="botao-flutuante" th:href="@{/lista/adicionar}" aria-label="Avaliar restaurante">
+  <span class="mais" aria-hidden="true">+</span> <span class="flutuante-texto">Avaliar restaurante</span>
 </a>
 
 <!--

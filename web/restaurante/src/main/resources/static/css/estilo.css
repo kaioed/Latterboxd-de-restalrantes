@@ -1239,3 +1239,126 @@ button[disabled]:not(.carregando) { opacity: 0.7; cursor: progress; }
   body.saindo main { opacity: 1; transform: none; filter: none; }
   [data-parcial].trocado .grade > *, [data-parcial].trocado .grade-poster > *, [data-parcial].trocado .vazio { animation: none; }
 }
+
+/* ---------- Celular (até 640px): tudo mais compacto, menu embaixo como em aplicativo ----------
+   Fica no fim do arquivo para valer por cima das regras acima. O computador não é afetado. */
+@media (max-width: 640px) {
+  :root { --barra-abas: 3.9rem; }
+  /* Base um pouco menor: todo tamanho em rem encolhe junto, na mesma proporção */
+  html { font-size: 15px; }
+  /* Campos com menos de 16px fazem o iPhone dar zoom ao tocar */
+  input, select, textarea { font-size: 16px; }
+  h1 { font-size: 1.4rem; margin-bottom: 0.75rem; }
+
+  /* Topo: uma linha só, com a logo e os ícones redondos */
+  .topo, .topo.rolou {
+    flex-wrap: nowrap; gap: 0.5rem;
+    padding: calc(0.45rem + env(safe-area-inset-top)) 0.9rem 0.45rem;
+    background: rgb(13 13 13 / 0.82);
+    -webkit-backdrop-filter: none; backdrop-filter: none; /* o vidro fosco vai no ::before (senão o menu de baixo fica preso ao topo) */
+  }
+  .topo::before {
+    content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    -webkit-backdrop-filter: blur(16px) saturate(1.5); backdrop-filter: blur(16px) saturate(1.5);
+  }
+  .brand { gap: 0.45rem; }
+  .brand-logo { width: 30px; height: 30px; border-radius: 8px; }
+  .brand-nome { font-size: 1rem; }
+  .menu-conta { gap: 0.35rem; }
+  .eu-nome, #menu .cidade-atual span:last-child { display: none; }
+  #menu .cidade-atual { width: 34px; height: 34px; padding: 0; justify-content: center; }
+  #menu .eu { padding: 0; border: 0; }
+  #menu .eu .avatar.mini { width: 30px; height: 30px; }
+  #menu .sininho, .botao-sair { width: 34px; height: 34px; }
+
+  /* Os links principais viram uma barra de abas presa embaixo da tela */
+  .menu-links {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 1400;
+    width: auto; overflow: visible; gap: 0;
+    padding: 0.3rem 0.4rem calc(0.3rem + env(safe-area-inset-bottom));
+    border: 0; border-top: 1px solid var(--borda); border-radius: 0;
+    background: rgb(16 16 18 / 0.9);
+    -webkit-backdrop-filter: blur(16px) saturate(1.5); backdrop-filter: blur(16px) saturate(1.5);
+    box-shadow: 0 -10px 30px -20px rgb(0 0 0 / 0.9);
+    view-transition-name: barra-abas; /* fica parada enquanto a página troca */
+  }
+  .menu-links a {
+    flex: 1 1 0; height: calc(var(--barra-abas) - 0.6rem); min-width: 0;
+    flex-direction: column; justify-content: center; gap: 0.2rem;
+    padding: 0 0.2rem; border-radius: 14px; font-size: 0.7rem;
+  }
+  .menu-icone { width: 21px; height: 21px; }
+  .menu-links a:hover .menu-icone { transform: none; }
+  .menu-indicador { top: 0.3rem; bottom: calc(0.3rem + env(safe-area-inset-bottom)); border-radius: 14px; }
+
+  /* Conteúdo: menos margem e espaço embaixo para a barra e o botão + */
+  main { padding: 1.1rem 0.9rem calc(var(--barra-abas) + 5rem + env(safe-area-inset-bottom)); }
+  body.tela-cheia { padding-bottom: calc(var(--barra-abas) + env(safe-area-inset-bottom)); }
+
+  /* Botão flutuante: só o "+", redondo, logo acima da barra */
+  .botao-flutuante {
+    right: 0.9rem; bottom: calc(var(--barra-abas) + 0.8rem + env(safe-area-inset-bottom));
+    width: 3.3rem; height: 3.3rem; padding: 0; justify-content: center;
+  }
+  .flutuante-texto { display: none; }
+  .botao-flutuante .mais { width: auto; height: auto; background: none; font-size: 1.9rem; font-weight: 400; }
+  #avisos { left: 0.9rem; right: 0.9rem; bottom: calc(var(--barra-abas) + 5rem + env(safe-area-inset-bottom)); }
+  .aviso { max-width: none; }
+
+  /* Botões, abas e cartões um pouco menores */
+  .botao { padding: 0.55rem 1.05rem; }
+  .abas a { padding: 0.4rem 0.75rem; }
+  .cartao { padding: 0.85rem 0.9rem; }
+  .grade, .feed { gap: 0.65rem; }
+  .perfil { padding: 1rem; gap: 0.8rem 1rem; margin-bottom: 1.25rem; }
+  /* Botões do cabeçalho (ex.: Minha lista): uma linha só, que rola para o lado se não couber */
+  .cabecalho-tela .botoes {
+    flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; width: calc(100% + 1.8rem);
+    margin-inline: -0.9rem; padding: 0.15rem 0.9rem 0.3rem;
+  }
+  .cabecalho-tela .botoes::-webkit-scrollbar { display: none; }
+  .cabecalho-tela .botoes .botao { flex: none; padding: 0.45rem 0.9rem; font-size: 0.88rem; }
+
+  /* Minha lista: dois pôsteres por linha, capa mais baixa */
+  .grade-poster { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.65rem; }
+  .poster-capa { aspect-ratio: 16 / 10; }
+  .poster-capa .icone-tipo { width: 3rem; height: 3rem; border-radius: 13px; }
+  .poster-capa .selo { top: 0.45rem; left: 0.45rem; font-size: 0.7rem; padding: 0.15rem 0.5rem; }
+  .poster-corpo { padding: 0.6rem 0.7rem 0.75rem; gap: 0.2rem; }
+  .poster-corpo strong { font-size: 0.95rem; }
+  .poster-corpo .comentario { -webkit-line-clamp: 2; line-clamp: 2; font-size: 0.85rem; }
+  .poster-meta .discreto { font-size: 0.75rem; }
+
+  /* Amigos: dois por linha */
+  .grade-amigos { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+  .amigo { padding: 0.9rem 0.6rem 0.75rem; gap: 0.55rem; }
+  .amigo-link { gap: 0.45rem; }
+  .amigo-link strong { font-size: 0.92rem; }
+  .avatar.medio { width: 54px; height: 54px; font-size: 1.15rem; }
+  .amigo .botao { padding: 0.3rem 0.8rem; font-size: 0.8rem; }
+
+  /* Feed e notificações */
+  .item-feed { gap: 0.65rem; }
+  .notificacao-link { gap: 0.7rem; padding: 0.65rem 0.75rem; }
+
+  /* Explorar: gaveta ocupando a largura toda, com tudo mais justo */
+  .abrir-painel { top: 0.75rem; left: 0.75rem; }
+  .painel-mapa { width: 100%; }
+  .painel-cabeca { gap: 0.6rem; padding: 0.85rem 0.9rem 0.7rem; }
+  .painel-corpo { padding: 0.6rem 0.9rem 1rem; }
+  .painel-topo h1 { font-size: 1.2rem; }
+  .painel-sub { font-size: 0.8rem; }
+  .fechar-painel { width: 2rem; height: 2rem; }
+  .painel-acao { padding-block: 0.5rem; font-size: 0.9rem; }
+  .segmentos a { padding: 0.35rem 0.25rem; font-size: 0.82rem; }
+  .segmentos small { font-size: 0.66rem; }
+  .campo-busca input { padding-block: 0.5rem; }
+  .chip { font-size: 0.8rem; padding: 0.28rem 0.65rem 0.28rem 0.35rem; }
+  .chip svg { width: 1.1rem; height: 1.1rem; }
+  .painel-mapa .chips-tipo { margin-inline: -0.9rem; padding-inline: 0.9rem; scroll-padding-inline: 0.9rem; }
+  .filtro-status button { font-size: 0.78rem; padding: 0.25rem 0.65rem; }
+  .item-mapa { padding: 0.6rem 0.65rem; gap: 0.6rem; }
+  .icone-tipo.pequeno { width: 2.1rem; height: 2.1rem; border-radius: 9px; }
+}
+/* A barra de abas do celular não pisca ao trocar de página */
+::view-transition-old(barra-abas), ::view-transition-new(barra-abas) { animation: none; }

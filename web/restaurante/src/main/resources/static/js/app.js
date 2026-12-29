@@ -159,16 +159,11 @@ function mapaDeBusca(el) {
     }
   }
 
-  // Região do usuário (cidade + raio). Quando existe, o mapa abre nela e não sai dela sozinho.
+  // Região do usuário (cidade + raio). Quando existe, o mapa abre nela (sem desenhar o círculo do raio).
   const centroLat = parseFloat(el.dataset.centroLat);
   const centroLng = parseFloat(el.dataset.centroLng);
   const raioKm = parseFloat(el.dataset.raioKm);
-  const regiao = Number.isFinite(centroLat) && Number.isFinite(centroLng) && Number.isFinite(raioKm)
-    ? L.circle([centroLat, centroLng], {
-      radius: raioKm * 1000, color: CORES.JA_FUI, weight: 1.5, fillOpacity: 0.04, interactive: false,
-    })
-    : null;
-  if (regiao && el.dataset.circulo === 'true') regiao.addTo(mapa); // desenha o raio só em "Perto de mim"
+  const regiao = Number.isFinite(centroLat) && Number.isFinite(centroLng) && Number.isFinite(raioKm);
   // Centro da cidade: o quadrado de NUCLEO_KM em volta do usuário (toBounds recebe o lado, em metros)
   const centroCidade = regiao ? L.latLng(centroLat, centroLng) : null;
   const nucleo = regiao ? centroCidade.toBounds(Math.min(NUCLEO_KM, raioKm) * 2000) : null;
