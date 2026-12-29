@@ -35,6 +35,8 @@ public class SecurityConfig {
                         // Públicas: login/registro, leitura de restaurantes e perfis, documentação
                         .requestMatchers(HttpMethod.POST, "/auth/registro", "/auth/login",
                                 "/auth/esqueci-senha", "/auth/redefinir-senha").permitAll()
+                        // A lista de todas as pessoas só para quem está logado (vem antes da regra pública abaixo)
+                        .requestMatchers(HttpMethod.GET, "/usuarios/todos").authenticated()
                         .requestMatchers(HttpMethod.GET, "/restaurantes/**", "/usuarios/**").permitAll()
                         // Só o administrador
                         .requestMatchers("/admin/**").hasRole("ADMIN")

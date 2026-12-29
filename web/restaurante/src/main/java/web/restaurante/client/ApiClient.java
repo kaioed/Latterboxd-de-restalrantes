@@ -10,6 +10,7 @@ import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.util.UriBuilder;
+import web.restaurante.dto.AmigoResponse;
 import web.restaurante.dto.ErroResponse;
 import web.restaurante.dto.FeedItemResponse;
 import web.restaurante.dto.ListaItemAtualizacaoRequest;
@@ -167,6 +168,11 @@ public class ApiClient {
     public List<UsuarioResumo> buscarUsuarios(String busca) {
         return enviar(api.get().uri(u -> u.path("/usuarios").queryParam("busca", busca).build()),
                 new ParameterizedTypeReference<>() {});
+    }
+
+    /** Todas as pessoas do app (menos eu e o admin), quem eu sigo primeiro. */
+    public List<AmigoResponse> todosUsuarios() {
+        return enviar(api.get().uri("/usuarios/todos"), new ParameterizedTypeReference<>() {});
     }
 
     public PerfilResponse perfil(Long id) {

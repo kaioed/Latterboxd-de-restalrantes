@@ -458,10 +458,25 @@ function cartaoOpcao(o, texto, { sprite, base }) {
   return cartao;
 }
 
-// Micro-interação: botões, filtros e o botão flutuante dão um "pulo" ao serem clicados
-// (a animação está no CSS, classe .clicado)
+// Micro-interação dos botões (.botao): uma "onda" sai do ponto clicado (o CSS anima o <span class="onda">)
+document.addEventListener('pointerdown', (e) => {
+  const botao = e.target.closest('.botao');
+  if (!botao || e.button !== 0 || botao.disabled) return;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const caixa = botao.getBoundingClientRect();
+  const onda = document.createElement('span');
+  onda.className = 'onda';
+  onda.style.left = `${e.clientX - caixa.left}px`;
+  onda.style.top = `${e.clientY - caixa.top}px`;
+  // Grande o bastante para cobrir o botão inteiro a partir de qualquer ponto (a onda tem 12px)
+  onda.style.setProperty('--tamanho-onda', String(Math.ceil((Math.hypot(caixa.width, caixa.height) * 2) / 12)));
+  botao.append(onda);
+  onda.addEventListener('animationend', () => onda.remove());
+});
+
+// Filtros, abas e o botão flutuante dão um "pulo" ao serem clicados (a animação está no CSS, classe .clicado)
 document.addEventListener('click', (e) => {
-  const alvo = e.target.closest('.botao, .chip, .botao-flutuante, .abas a');
+  const alvo = e.target.closest('.chip, .botao-flutuante, .abas a, .segmentos a, .filtro-status button');
   if (!alvo) return;
   alvo.classList.remove('clicado');
   void alvo.offsetWidth; // força o navegador a "esquecer" a animação, para ela rodar de novo
@@ -921,6 +936,7 @@ document.querySelectorAll('form[data-foto]').forEach((form) => {
 
   const limpar = () => {
     document.body.classList.remove('saindo');
+    document.querySelectorAll('.botao.carregando').forEach((b) => b.classList.remove('carregando'));
     barra?.remove();
     barra = null;
     clearTimeout(desistir);
@@ -955,8 +971,37 @@ document.querySelectorAll('form[data-foto]').forEach((form) => {
   // Formulários normais (busca, salvar...) também trocam de página
   document.addEventListener('submit', (e) => {
     if (e.defaultPrevented || e.target.target === '_blank') return;
+    // O botão que enviou mostra o círculo girando até a próxima página chegar
+    if (e.submitter?.classList.contains('botao')) e.submitter.classList.add('carregando');
     comecar();
   });
   // Voltou pelo botão "voltar" e o navegador reaproveitou a página da memória: tira o efeito
   window.addEventListener('pageshow', (e) => { if (e.persisted) limpar(); });
+})();
+
+// ---------- Amigos: a busca filtra a lista na hora ----------
+// Todos já estão na página; escondemos os cartões cujo nome não bate (sem acentos e maiúsculas),
+// e os grupos que ficarem vazios. A URL guarda o texto (?busca=), para "atualizar" manter o filtro.
+(() => {
+  const campo = document.getElementById('busca-amigos');
+  if (!campo) return;
+  const cartoes = [...document.querySelectorAll('.grade-amigos li')];
+  const nenhum = document.querySelector('.vazio-amigos');
+  const filtrar = () => {
+    const busca = semAcento(campo.value.trim());
+    let visiveis = 0;
+    for (const li of cartoes) {
+      li.hidden = Boolean(busca) && !semAcento(li.dataset.nome).includes(busca);
+      if (!li.hidden) visiveis++;
+    }
+    document.querySelectorAll('.grupo-amigos').forEach((g) => {
+      g.hidden = !g.querySelector('.grade-amigos li:not([hidden])');
+    });
+    if (nenhum) nenhum.hidden = !(cartoes.length && !visiveis);
+    const url = new URL(location.href);
+    if (busca) url.searchParams.set('busca', campo.value.trim()); else url.searchParams.delete('busca');
+    history.replaceState(history.state, '', url);
+  };
+  campo.addEventListener('input', filtrar);
+  filtrar();
 })();

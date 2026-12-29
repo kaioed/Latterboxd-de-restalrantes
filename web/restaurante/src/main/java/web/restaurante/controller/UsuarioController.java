@@ -9,12 +9,15 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import web.restaurante.client.ApiClient;
+import web.restaurante.dto.AmigoResponse;
 import web.restaurante.dto.PerfilResponse;
 import web.restaurante.dto.StatusLista;
 import web.restaurante.dto.TipoComida;
 import web.restaurante.sessao.Sessao;
 
-/** Buscar pessoas, ver perfil e lista delas, seguir e deixar de seguir. */
+import java.util.List;
+
+/** Amigos (todas as pessoas do app), perfil e lista de cada uma, seguir e deixar de seguir. */
 @Controller
 @RequiredArgsConstructor
 public class UsuarioController {
@@ -22,18 +25,17 @@ public class UsuarioController {
     private final ApiClient api;
     private final Sessao sessao;
 
-    // GET /usuarios?busca=ana
+    /**
+     * GET /usuarios  ->  página "Amigos": todas as pessoas do app, quem eu sigo primeiro.
+     * Enquanto o app tem poucas pessoas, mostramos todo mundo; a busca da página só filtra
+     * essa lista no navegador (app.js). ?busca=ana já abre com o filtro preenchido.
+     */
     @GetMapping("/usuarios")
-    public String buscar(@RequestParam(required = false) String busca, Model model) {
-        model.addAttribute("busca", busca);
-        // A API exige pelo menos 2 letras; com menos, mostramos o erro e nem chamamos
-        if (busca != null && busca.length() < 2) {
-            model.addAttribute("erro", "Digite pelo menos 2 letras do nome");
-        } else if (busca != null && busca.length() > 80) {
-            model.addAttribute("erro", "Busca muito longa (máximo 80 letras)");
-        } else if (busca != null) {
-            model.addAttribute("pessoas", api.buscarUsuarios(busca));
-        }
+    public String amigos(@RequestParam(required = false) String busca, Model model) {
+        model.addAttribute("busca", busca != null && busca.length() <= 80 ? busca : null);
+        List<AmigoResponse> todos = api.todosUsuarios();
+        model.addAttribute("sigo", todos.stream().filter(AmigoResponse::euSigo).toList());
+        model.addAttribute("outros", todos.stream().filter(a -> !a.euSigo()).toList());
         return "usuarios";
     }
 
@@ -51,15 +53,20 @@ public class UsuarioController {
         return "perfil";
     }
 
+    // "depois": para onde voltar (ex.: a página Amigos); sem ele, volta ao perfil da pessoa
     @PostMapping("/usuarios/{id}/seguir")
-    public String seguir(@PathVariable Long id) {
+    public String seguir(@PathVariable Long id, @RequestParam(required = false) String depois) {
         api.seguir(id);
-        return "redirect:/usuarios/" + id;
+        return "redirect:" + voltarPara(depois, id);
     }
 
     @PostMapping("/usuarios/{id}/deixar-de-seguir")
-    public String deixarDeSeguir(@PathVariable Long id) {
+    public String deixarDeSeguir(@PathVariable Long id, @RequestParam(required = false) String depois) {
         api.deixarDeSeguir(id);
-        return "redirect:/usuarios/" + id;
+        return "redirect:" + voltarPara(depois, id);
+    }
+
+    private static String voltarPara(String depois, Long id) {
+        return depois == null ? "/usuarios/" + id : AuthController.destinoSeguro(depois);
     }
 }

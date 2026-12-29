@@ -23,6 +23,9 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 
     List<Usuario> findAllBy(Sort ordem);
 
+    /** Todos de um tipo de conta (ex.: só os usuários normais, sem o admin), em ordem de nome. */
+    List<Usuario> findByPapelOrderByNomeAsc(Papel papel);
+
     /** Garante um admin só: quem tinha papel ADMIN e não é o e-mail do .env volta a ser USUARIO. */
     @Modifying
     @Query("UPDATE Usuario u SET u.papel = :usuario WHERE u.papel = :admin AND u.email <> :email")

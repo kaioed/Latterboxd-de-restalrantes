@@ -1,28 +1,60 @@
 <!DOCTYPE html>
 <html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragmentos :: head('Pessoas')}"></head>
+<head th:replace="~{fragmentos :: head('Amigos')}"></head>
 <body>
 <header th:replace="~{fragmentos :: topo}"></header>
 
 <main>
-  <h1>Pessoas</h1>
-  <form class="filtros" method="get" th:action="@{/usuarios}" role="search" novalidate>
-    <input type="search" name="busca" th:value="${busca}" placeholder="Nome da pessoa…" aria-label="Nome da pessoa" autofocus
-           required minlength="2" maxlength="80" data-msg-obrigatorio="Digite o nome da pessoa"
-           data-msg-curto="Digite pelo menos 2 letras do nome" data-erro-alvo="#erro-busca">
-    <button type="submit" class="botao">Buscar</button>
-  </form>
-  <!-- Erro da busca: preenchido pelo servidor (th:text) ou pelo app.js -->
-  <small id="erro-busca" class="erro-campo erro-busca" role="alert" th:text="${erro}"></small>
-
-  <div class="lista-pessoas">
-    <p th:if="${pessoas == null and erro == null}" class="discreto">Digite pelo menos 2 letras.</p>
-    <a th:each="u : ${pessoas}" class="cartao pessoa" th:href="@{/usuarios/{id}(id=${u.id})}">
-      <th:block th:replace="~{fragmentos :: avatar(${u}, '')}"></th:block>
-      <strong th:text="${u.nome}">Nome</strong>
-    </a>
-    <p th:if="${pessoas != null and #lists.isEmpty(pessoas)}" class="vazio">Ninguém encontrado.</p>
+  <div class="cabecalho-tela">
+    <div>
+      <h1>Amigos</h1>
+      <p class="discreto subtitulo" th:text="${#lists.size(sigo) + #lists.size(outros) == 1} ? '1 pessoa no Mordida' : |${#lists.size(sigo) + #lists.size(outros)} pessoas no Mordida|">12 pessoas no Mordida</p>
+    </div>
   </div>
+
+  <!-- A busca só filtra a lista abaixo, no navegador (app.js): não recarrega a página -->
+  <div class="campo-busca busca-amigos" role="search">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>
+    <input type="search" id="busca-amigos" th:value="${busca}" placeholder="Procurar pelo nome…"
+           aria-label="Procurar pelo nome" autocomplete="off" maxlength="80">
+  </div>
+
+  <!-- Um cartão por pessoa. data-nome: o que a busca compara (o app.js tira os acentos). -->
+  <th:block th:each="grupo : ${ {'sigo', 'outros'} }" th:with="pessoas=${grupo == 'sigo'} ? ${sigo} : ${outros}">
+    <section th:unless="${#lists.isEmpty(pessoas)}" class="grupo-amigos">
+      <h2>
+        <th:block th:text="${grupo == 'sigo'} ? 'Você segue' : 'Descubra pessoas'">Você segue</th:block>
+        <span class="contagem-grupo" th:text="${#lists.size(pessoas)}">3</span>
+      </h2>
+      <ul class="grade-amigos">
+        <li th:each="a : ${pessoas}" th:data-nome="${a.nome}" th:style="|--i: ${aStat.index}|">
+          <div class="cartao amigo">
+            <a class="amigo-link" th:href="@{/usuarios/{id}(id=${a.id})}">
+              <th:block th:replace="~{fragmentos :: avatar(${a.resumo()}, 'medio')}"></th:block>
+              <strong th:text="${a.nome}">Nome</strong>
+            </a>
+            <form th:if="${a.euSigo}" method="post" th:action="@{/usuarios/{id}/deixar-de-seguir(id=${a.id})}">
+              <input type="hidden" name="depois" value="/usuarios">
+              <button type="submit" class="botao secundario pequeno botao-seguindo" th:aria-label="|Deixar de seguir ${a.nome}|">
+                <span class="rotulo-seguindo">Seguindo</span><span class="rotulo-deixar">Deixar de seguir</span>
+              </button>
+            </form>
+            <form th:unless="${a.euSigo}" method="post" th:action="@{/usuarios/{id}/seguir(id=${a.id})}">
+              <input type="hidden" name="depois" value="/usuarios">
+              <button type="submit" class="botao pequeno" th:aria-label="|Seguir ${a.nome}|">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Seguir
+              </button>
+            </form>
+          </div>
+        </li>
+      </ul>
+    </section>
+  </th:block>
+
+  <p class="vazio vazio-amigos" hidden>Ninguém com esse nome.</p>
+  <p th:if="${#lists.isEmpty(sigo) and #lists.isEmpty(outros)}" class="vazio">
+    Ainda não tem mais ninguém no Mordida. Chame seus amigos para criar uma conta!
+  </p>
 </main>
 
 <div th:replace="~{fragmentos :: avisos}"></div>

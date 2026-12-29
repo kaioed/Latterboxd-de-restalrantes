@@ -242,24 +242,89 @@ main { max-width: 1200px; margin: 0 auto; padding: 2rem 1.5rem 6rem; } /* embaix
 .voltar { display: inline-flex; align-items: center; gap: 0.3rem; margin-bottom: 0.75rem; text-decoration: none; font-weight: 500; font-size: 0.92rem; }
 
 /* ---------- Botões ---------- */
+/* Principal: vermelho em degradê com brilho em cima. Ao passar o mouse sobe 1px, a luz aumenta e um
+   reflexo atravessa o botão; ao clicar ele afunda e solta uma "onda" a partir do dedo (app.js). */
 .botao {
-  display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem;
-  border: 1px solid var(--primaria); border-radius: var(--raio);
-  background: var(--primaria); color: var(--texto);
-  padding: 0.6rem 1.1rem;
-  font: inherit; font-weight: 500; text-decoration: none; cursor: pointer;
-  transition: background-color var(--transicao), border-color var(--transicao), transform var(--transicao), box-shadow var(--transicao), color var(--transicao);
+  position: relative; overflow: hidden; isolation: isolate;
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem;
+  border: 1px solid rgb(255 255 255 / 0.08); border-radius: 999px;
+  background: linear-gradient(135deg, var(--primaria-clara) -30%, var(--primaria) 40%, var(--primaria-escura) 110%);
+  background-size: 160% 160%; background-position: 0% 50%;
+  color: var(--texto);
+  padding: 0.62rem 1.25rem;
+  font: inherit; font-weight: 600; letter-spacing: 0.01em; text-decoration: none; cursor: pointer;
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.18) inset, 0 8px 20px -12px rgb(230 46 45 / 0.9);
+  transition: background-position 400ms var(--curva), transform 180ms var(--curva), box-shadow 220ms,
+              color 200ms, border-color 200ms, background-color 200ms;
+  -webkit-tap-highlight-color: transparent;
 }
-.botao:hover { background: var(--primaria-escura); border-color: var(--primaria-escura); color: var(--texto); box-shadow: 0 8px 20px -10px rgb(230 46 45 / 0.7); }
-.botao:active { transform: scale(0.97); }
-.botao.secundario { background: transparent; color: var(--texto); border-color: var(--borda-forte); }
-.botao.secundario:hover { background: var(--superficie-2); border-color: var(--primaria-borda); box-shadow: none; }
-.botao.perigo { background: transparent; border-color: rgb(239 68 68 / 0.6); color: var(--perigo); }
-.botao.perigo:hover { background: rgb(239 68 68 / 0.12); border-color: var(--perigo); box-shadow: none; }
-.botao.pequeno { padding: 0.3rem 0.75rem; font-size: 0.88rem; border-radius: 10px; }
-.botao:disabled { opacity: 0.6; cursor: wait; }
-button.link { background: none; border: 0; padding: 0; font: inherit; font-weight: 500; color: var(--discreto); cursor: pointer; transition: color var(--transicao), background-color var(--transicao); }
+/* O reflexo que passa por cima */
+.botao::after {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(105deg, transparent 30%, rgb(255 255 255 / 0.22) 50%, transparent 70%);
+  transform: translateX(-130%); transition: transform 700ms ease;
+}
+.botao:hover {
+  color: var(--texto); background-position: 100% 50%; transform: translateY(-1px);
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.22) inset, 0 14px 28px -12px rgb(230 46 45 / 1);
+}
+.botao:hover::after { transform: translateX(130%); }
+.botao:active { transform: translateY(0) scale(0.97); box-shadow: 0 1px 0 rgb(255 255 255 / 0.12) inset, 0 4px 10px -6px rgb(230 46 45 / 0.9); transition-duration: 80ms; }
+.botao:focus-visible { outline: 2px solid var(--primaria-clara); outline-offset: 3px; }
+/* Ícone dentro do botão: anda um pouquinho ao passar o mouse */
+.botao svg { flex-shrink: 0; transition: transform 300ms var(--mola); }
+/* Ícones de traço (o padrão do site) dentro de botões: tamanho do texto e cor do texto */
+.botao > svg { width: 1.05em; height: 1.05em; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.botao:hover svg { transform: translateX(2px); }
+
+/* Secundário: contorno de vidro que esquenta para vermelho */
+.botao.secundario {
+  background: rgb(255 255 255 / 0.03); color: var(--texto); border-color: var(--borda-forte);
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.04) inset;
+}
+.botao.secundario::after { background: linear-gradient(105deg, transparent 30%, rgb(230 46 45 / 0.16) 50%, transparent 70%); }
+.botao.secundario:hover { background: var(--primaria-suave); border-color: var(--primaria-borda); box-shadow: 0 10px 22px -16px rgb(230 46 45 / 0.9); }
+.botao.secundario:active { box-shadow: none; }
+
+/* Perigo: contorno vermelho que se enche ao passar o mouse */
+.botao.perigo { background: transparent; border-color: rgb(239 68 68 / 0.55); color: #F87171; box-shadow: none; }
+.botao.perigo::after { background: linear-gradient(105deg, transparent 30%, rgb(255 255 255 / 0.18) 50%, transparent 70%); }
+.botao.perigo:hover { background: var(--perigo); border-color: var(--perigo); color: #fff; box-shadow: 0 12px 26px -14px rgb(239 68 68 / 1); }
+
+.botao.pequeno { padding: 0.32rem 0.85rem; font-size: 0.86rem; }
+.botao:disabled, .botao[aria-disabled="true"] { opacity: 0.6; cursor: not-allowed; transform: none; box-shadow: none; }
+
+/* A onda do clique (o app.js cria um <span class="onda"> no ponto clicado) */
+.onda {
+  position: absolute; z-index: -1; pointer-events: none; border-radius: 50%;
+  width: 12px; height: 12px; margin: -6px 0 0 -6px;
+  background: rgb(255 255 255 / 0.45);
+  animation: onda 600ms ease-out forwards;
+}
+.botao.secundario .onda, .botao.perigo .onda { background: rgb(230 46 45 / 0.35); }
+@keyframes onda { to { transform: scale(var(--tamanho-onda, 30)); opacity: 0; } }
+
+/* Enviando o formulário: um círculo girando antes do texto */
+.botao.carregando { pointer-events: none; }
+.botao.carregando::before {
+  content: ""; width: 0.95em; height: 0.95em; flex-shrink: 0; border-radius: 50%;
+  border: 2px solid currentColor; border-right-color: transparent;
+  animation: girar 700ms linear infinite;
+}
+@keyframes girar { to { transform: rotate(360deg); } }
+
+/* Botão em forma de link (Remover, Limpar filtros...): sublinhado que cresce */
+button.link {
+  position: relative; background: none; border: 0; padding: 0; font: inherit; font-weight: 500; color: var(--discreto); cursor: pointer;
+  transition: color var(--transicao);
+}
+button.link::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: -2px; height: 1px; background: currentColor;
+  transform: scaleX(0); transform-origin: left; transition: transform 260ms var(--curva);
+}
 button.link:hover { color: var(--texto); }
+button.link:hover::after { transform: scaleX(1); }
+.form-sair button.link::after { display: none; }
 .botoes { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }
 .botoes form { margin: 0; }
 .cabecalho-tela .botoes { margin-top: 0; }
@@ -268,19 +333,31 @@ button.link:hover { color: var(--texto); }
 @keyframes pulo { 0% { transform: scale(1); } 40% { transform: scale(0.93); } 75% { transform: scale(1.05); } 100% { transform: scale(1); } }
 .clicado { animation: pulo 320ms var(--transicao); }
 
-/* Botão flutuante "+ Avaliar restaurante" */
+/* Botão flutuante "+ Avaliar restaurante": degradê, anel que pulsa de leve e o "+" que gira */
 .botao-flutuante {
   position: fixed; right: 1.5rem; bottom: 1.5rem; z-index: 1500;
-  display: inline-flex; align-items: center; gap: 0.5rem;
-  padding: 0.85rem 1.3rem; border-radius: 999px;
-  background: var(--primaria); color: var(--texto);
-  font-weight: 500; text-decoration: none;
-  box-shadow: 0 14px 30px -10px rgb(230 46 45 / 0.75), 0 0 0 1px rgb(255 255 255 / 0.06) inset;
-  transition: background-color var(--transicao), transform var(--transicao), box-shadow var(--transicao);
+  display: inline-flex; align-items: center; gap: 0.55rem;
+  padding: 0.85rem 1.35rem 0.85rem 1.05rem; border-radius: 999px;
+  background: linear-gradient(135deg, var(--primaria-clara) -30%, var(--primaria) 45%, var(--primaria-escura));
+  color: var(--texto); font-weight: 600; text-decoration: none;
+  box-shadow: 0 16px 34px -12px rgb(230 46 45 / 0.85), 0 1px 0 rgb(255 255 255 / 0.2) inset;
+  transition: transform 260ms var(--mola), box-shadow 220ms;
+  animation: flutuante-entra 520ms var(--mola) 200ms both;
 }
-.botao-flutuante:hover { background: var(--primaria-escura); color: var(--texto); transform: translateY(-2px); }
-.botao-flutuante:active { transform: scale(0.96); }
-.botao-flutuante .mais { font-size: 1.3rem; line-height: 1; font-weight: 500; }
+.botao-flutuante::before { /* o anel */
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  box-shadow: 0 0 0 0 rgb(230 46 45 / 0.5); animation: anel 3.2s ease-out 1.5s infinite;
+}
+.botao-flutuante:hover { color: var(--texto); transform: translateY(-3px) scale(1.03); box-shadow: 0 22px 40px -14px rgb(230 46 45 / 1), 0 1px 0 rgb(255 255 255 / 0.25) inset; }
+.botao-flutuante:active { transform: scale(0.95); transition-duration: 90ms; }
+.botao-flutuante .mais {
+  display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%;
+  background: rgb(255 255 255 / 0.18); font-size: 1.2rem; line-height: 1; font-weight: 500;
+  transition: transform 380ms var(--mola), background-color 200ms;
+}
+.botao-flutuante:hover .mais { transform: rotate(90deg); background: rgb(255 255 255 / 0.28); }
+@keyframes flutuante-entra { from { opacity: 0; transform: translateY(24px) scale(0.85); } }
+@keyframes anel { 0% { box-shadow: 0 0 0 0 rgb(230 46 45 / 0.5); } 60%, 100% { box-shadow: 0 0 0 14px rgb(230 46 45 / 0); } }
 @media (max-width: 600px) {
   .botao-flutuante { right: 1rem; bottom: 1rem; padding: 0.8rem 1.1rem; }
 }
@@ -431,14 +508,29 @@ a.poster:hover .poster-capa .icone-tipo { transform: scale(1.06) rotate(-2deg); 
 .escolha legend { font-weight: 500; padding: 0; margin-bottom: 0.4rem; }
 /* Já fui / Quero ir viram "pílulas" clicáveis */
 .escolha label {
-  flex-direction: row; align-items: center; gap: 0.45rem; margin: 0; cursor: pointer;
-  padding: 0.45rem 0.9rem; border: 1px solid var(--borda-forte); border-radius: 999px; background: var(--superficie-2);
-  transition: border-color var(--transicao), background-color var(--transicao), transform var(--transicao);
+  display: inline-flex; flex-direction: row; align-items: center; gap: 0.55rem; margin-top: 0; cursor: pointer; user-select: none;
+  padding: 0.5rem 1rem 0.5rem 0.75rem; border-radius: 999px;
+  border: 1px solid var(--borda-forte); background: rgb(255 255 255 / 0.02); font-weight: 500;
+  transition: border-color 200ms, background-color 200ms, transform 180ms var(--curva), box-shadow 220ms;
 }
-.escolha label:hover { border-color: var(--primaria-borda); }
-.escolha label:active { transform: scale(0.97); }
-.escolha label:has(input:checked) { border-color: var(--primaria); background: var(--primaria-suave); }
-.escolha input { accent-color: var(--primaria); margin: 0; }
+.escolha label:hover { border-color: var(--primaria-borda); transform: translateY(-1px); }
+.escolha label:active { transform: scale(0.96); }
+.escolha label:has(input:checked) {
+  border-color: var(--primaria); background: var(--primaria-suave);
+  box-shadow: 0 10px 22px -16px rgb(230 46 45 / 1), 0 0 0 3px rgb(230 46 45 / 0.08);
+}
+.escolha label:has(input:focus-visible) { outline: 2px solid var(--primaria-clara); outline-offset: 2px; }
+.escolha input[type="radio"] {
+  appearance: none; -webkit-appearance: none; margin: 0; padding: 0; flex-shrink: 0; box-shadow: none;
+  width: 18px; height: 18px; min-width: 18px; aspect-ratio: 1; border-radius: 50%; border: 2px solid var(--borda-forte); background: transparent;
+  display: grid; place-items: center; cursor: pointer; transition: border-color 200ms;
+}
+.escolha input[type="radio"]::before {
+  content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--primaria);
+  transform: scale(0); transition: transform 300ms var(--mola);
+}
+.escolha input[type="radio"]:checked { border-color: var(--primaria); }
+.escolha input[type="radio"]:checked::before { transform: scale(1); }
 .lado-a-lado { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
 .dica { margin: 0.4rem 0 0; color: var(--discreto); font-size: 0.9rem; }
 .formulario [data-localizacao] { align-self: flex-start; }
@@ -489,6 +581,37 @@ body.tela-login main { flex: 1; width: 100%; display: flex; align-items: center;
 .perfil-foto.enviando .avatar { opacity: 0.5; }
 .perfil-foto.enviando .trocar-foto { pointer-events: none; color: var(--discreto); }
 .avatar.grande { width: 92px; height: 92px; font-size: 2rem; box-shadow: 0 0 0 4px var(--fundo), 0 0 0 5px var(--primaria-borda); }
+
+/* ---------- Amigos ---------- */
+.subtitulo { margin: 0.15rem 0 0; }
+.busca-amigos { max-width: 420px; margin: 1rem 0 1.5rem; }
+.grupo-amigos { margin-bottom: 2rem; }
+.grupo-amigos h2 { display: flex; align-items: center; gap: 0.5rem; }
+.contagem-grupo {
+  min-width: 1.6rem; padding: 0.05rem 0.5rem; border-radius: 999px; text-align: center;
+  background: var(--superficie-2); border: 1px solid var(--borda); color: var(--discreto); font-size: 0.78rem; font-weight: 600;
+}
+.grade-amigos { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+.grade-amigos li[hidden] { display: none; }
+.grade-amigos li { animation: surgir 360ms var(--curva) both; animation-delay: calc(min(var(--i, 0), 16) * 35ms); }
+.amigo {
+  display: flex; flex-direction: column; align-items: center; gap: 0.8rem; height: 100%;
+  padding: 1.25rem 1rem 1rem; text-align: center;
+  transition: border-color 200ms, transform 260ms var(--curva), box-shadow 260ms;
+}
+.amigo:hover { border-color: var(--primaria-borda); transform: translateY(-3px); box-shadow: 0 18px 36px -24px rgb(230 46 45 / 0.8); }
+.amigo-link { display: flex; flex-direction: column; align-items: center; gap: 0.6rem; color: var(--texto); text-decoration: none; }
+.amigo-link strong { font-family: var(--fonte-titulo); font-size: 1rem; line-height: 1.25; overflow-wrap: anywhere; }
+.amigo-link:hover strong { color: var(--primaria-clara); }
+.avatar.medio { width: 68px; height: 68px; font-size: 1.4rem; box-shadow: 0 0 0 3px var(--fundo), 0 0 0 4px var(--borda-forte); transition: box-shadow 220ms, transform 300ms var(--mola); }
+.amigo:hover .avatar.medio { box-shadow: 0 0 0 3px var(--fundo), 0 0 0 4px var(--primaria); transform: scale(1.05); }
+.amigo form { margin: 0; margin-top: auto; }
+/* "Seguindo" vira "Deixar de seguir" ao passar o mouse */
+.botao-seguindo .rotulo-deixar { display: none; }
+.botao-seguindo:hover .rotulo-seguindo, .botao-seguindo:focus-visible .rotulo-seguindo { display: none; }
+.botao-seguindo:hover .rotulo-deixar, .botao-seguindo:focus-visible .rotulo-deixar { display: inline; }
+.botao-seguindo:hover { border-color: rgb(239 68 68 / 0.6); color: #F87171; background: rgb(239 68 68 / 0.08); }
+.vazio-amigos[hidden] { display: none; }
 
 .lista-pessoas { display: flex; flex-direction: column; gap: 0.6rem; max-width: 640px; }
 .pessoa { display: flex; align-items: center; gap: 0.85rem; }
@@ -621,7 +744,7 @@ body.tela-cheia { display: flex; flex-direction: column; height: 100dvh; }
 
 /* Busca com lupa e botão de limpar */
 .campo-busca { position: relative; }
-.campo-busca > svg { position: absolute; left: 0.8rem; top: 50%; width: 17px; height: 17px; transform: translateY(-50%); color: var(--discreto); pointer-events: none; transition: color 200ms; }
+.campo-busca > svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; position: absolute; left: 0.8rem; top: 50%; width: 17px; height: 17px; transform: translateY(-50%); color: var(--discreto); pointer-events: none; transition: color 200ms; }
 .campo-busca input { width: 100%; padding-left: 2.4rem; padding-right: 2.4rem; border-radius: 12px; background: rgb(0 0 0 / 0.3); }
 .campo-busca input::-webkit-search-cancel-button { display: none; }
 .campo-busca:focus-within > svg { color: var(--primaria-clara); }
@@ -821,7 +944,7 @@ a.cartao-com-icone:hover .icone-tipo { border-color: var(--primaria); }
 .resultado-pesquisa p { margin: 0.3rem 0; }
 .resultado-pesquisa.achou { background: rgb(34 197 94 / 0.08); border-color: #22c55e; }
 .resultado-pesquisa.atencao { background: rgb(245 158 11 / 0.08); border-color: #f59e0b; }
-button[disabled] { opacity: 0.7; cursor: progress; }
+button[disabled]:not(.carregando) { opacity: 0.7; cursor: progress; }
 .caixa-pesquisa .botoes { align-items: center; }
 
 /* Botões do perfil (Editar minha lista, Sair da conta, Seguir) */
@@ -893,8 +1016,10 @@ button[disabled] { opacity: 0.7; cursor: progress; }
 
 @media (prefers-reduced-motion: reduce) {
   .painel-mapa { transition: none; }
-  .pagina-mapa.painel-aberto .lista-mapa li { animation: none; }
+  .pagina-mapa.painel-aberto .lista-mapa li, .grade-amigos li { animation: none; }
   .menu-indicador, .topo { transition: none; }
+  .botao::after, .onda, .botao-flutuante::before { display: none; }
+  .botao-flutuante { animation: none; }
   .cidade-ponto, .brand:hover .brand-logo { animation: none; }
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
   body.saindo main { opacity: 1; transform: none; filter: none; }

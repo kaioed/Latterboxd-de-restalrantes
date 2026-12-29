@@ -97,9 +97,6 @@
               <span th:if="${p.status}" th:class="'selo selo-' + ${p.status}" th:text="${p.status.rotulo}">Já fui</span>
             </span>
             <span class="discreto" th:text="${r.tipoComida.rotulo + ' · ' + r.endereco}">Tipo · Endereço</span>
-            <th:block th:if="${p.item != null and p.item.nota != null}">
-              <span th:replace="~{fragmentos :: estrelas(${p.item.nota})}"></span>
-            </th:block>
             </span>
             <svg class="item-seta" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
           </button>

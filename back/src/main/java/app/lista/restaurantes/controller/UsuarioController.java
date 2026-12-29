@@ -1,5 +1,6 @@
 package app.lista.restaurantes.controller;
 
+import app.lista.restaurantes.dto.AmigoResponse;
 import app.lista.restaurantes.dto.ListaItemResponse;
 import app.lista.restaurantes.dto.PerfilResponse;
 import app.lista.restaurantes.dto.UsuarioResumo;
@@ -37,6 +38,12 @@ public class UsuarioController {
     @GetMapping
     public List<UsuarioResumo> buscar(@RequestParam String busca) {
         return service.buscar(busca);
+    }
+
+    // GET /usuarios/todos  ->  todas as pessoas do app (menos eu e o admin), quem eu sigo primeiro. Exige login.
+    @GetMapping("/todos")
+    public List<AmigoResponse> todos(@AuthenticationPrincipal Jwt jwt) {
+        return service.todos(UsuarioLogado.id(jwt));
     }
 
     @GetMapping("/{id}")

@@ -1,8 +1,10 @@
 package app.lista.restaurantes.service;
 
+import app.lista.restaurantes.dto.AmigoResponse;
 import app.lista.restaurantes.dto.ListaItemResponse;
 import app.lista.restaurantes.dto.PerfilResponse;
 import app.lista.restaurantes.dto.UsuarioResumo;
+import app.lista.restaurantes.entity.Papel;
 import app.lista.restaurantes.entity.Seguidor;
 import app.lista.restaurantes.entity.StatusLista;
 import app.lista.restaurantes.entity.TipoComida;
@@ -16,7 +18,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -35,6 +39,21 @@ public class UsuarioService {
         }
         return usuarioRepository.findTop20ByNomeContainingIgnoreCaseOrderByNomeAsc(nome.trim()).stream()
                 .map(UsuarioResumo::de)
+                .toList();
+    }
+
+    /**
+     * Página "Amigos": todos os usuários normais (o admin fica de fora), menos eu mesmo.
+     * Quem eu sigo vem primeiro; dentro de cada grupo, por nome. Enquanto o app tem poucas
+     * pessoas isso cabe numa página só; com muitas, vale paginar.
+     */
+    @Transactional(readOnly = true)
+    public List<AmigoResponse> todos(Long meuId) {
+        Set<Long> sigo = seguidorRepository.idsQueSegue(meuId);
+        return usuarioRepository.findByPapelOrderByNomeAsc(Papel.USUARIO).stream()
+                .filter(u -> !u.getId().equals(meuId))
+                .map(u -> new AmigoResponse(u.getId(), u.getNome(), u.getFotoUrl(), sigo.contains(u.getId())))
+                .sorted(Comparator.comparing(AmigoResponse::euSigo).reversed()) // estável: mantém a ordem de nome
                 .toList();
     }
 
