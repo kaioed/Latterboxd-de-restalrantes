@@ -121,6 +121,9 @@ function mapaDeBusca(el) {
   const campoStatus = document.getElementById('filtro-status');
   const campoTipo = document.getElementById('filtro-tipo');
   const contagem = document.getElementById('contagem');
+  const botaoContagem = document.querySelector('.abrir-painel-contagem');
+  const avisoFiltro = document.querySelector('.vazio-filtro');
+  const limparBusca = document.querySelector('.limpar-busca');
 
   // Liga cada <li> ao seu pino
   const itens = [];
@@ -182,7 +185,15 @@ function mapaDeBusca(el) {
       li.hidden = !ok;
       if (ok) { camada.addLayer(pino); visiveis++; } else { camada.removeLayer(pino); }
     }
-    if (contagem) contagem.textContent = `${visiveis} de ${itens.length} restaurante(s)`;
+    // Contagem, ordem da animação de entrada (--i) e a mensagem "nada encontrado com esses filtros"
+    const filtrando = Boolean(busca || status || tipo);
+    const plural = (n) => `${n} restaurante${n === 1 ? '' : 's'}`;
+    if (contagem) contagem.textContent = filtrando ? `${visiveis} de ${plural(itens.length)}` : plural(itens.length);
+    if (botaoContagem) botaoContagem.textContent = visiveis;
+    let ordem = 0;
+    for (const { li } of itens) if (!li.hidden) li.style.setProperty('--i', ordem++);
+    if (avisoFiltro) avisoFiltro.hidden = !(itens.length && !visiveis);
+    if (limparBusca) limparBusca.hidden = !campoBusca.value;
     if (!enquadrar) return;
     // Enquadra os pinos visíveis; com região, só os do centro da cidade
     // (os mais longe e os de outras cidades continuam no mapa: é só afastar o zoom)
@@ -219,8 +230,38 @@ function mapaDeBusca(el) {
       c.setAttribute('aria-pressed', String(c === chip));
     });
     if (campoTipo) campoTipo.value = chip.value;
+    chip.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
     filtrar();
   }));
+  // Na linha de tipos, a rodinha do mouse rola para o lado
+  const linhaChips = document.querySelector('.painel-mapa .chips-tipo');
+  linhaChips?.addEventListener('wheel', (e) => {
+    if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+    linhaChips.scrollLeft += e.deltaY;
+    e.preventDefault();
+  }, { passive: false });
+
+  // Botões de status (Já fui, Quero ir, Fora): mesmo esquema, guardam no campo escondido
+  const botoesStatus = document.querySelectorAll('.filtro-status button');
+  const escolherStatus = (botao) => {
+    botoesStatus.forEach((b) => {
+      b.classList.toggle('ativo', b === botao);
+      b.setAttribute('aria-pressed', String(b === botao));
+    });
+    if (campoStatus) campoStatus.value = botao?.dataset.status ?? '';
+  };
+  botoesStatus.forEach((b) => b.addEventListener('click', () => { escolherStatus(b); filtrar(); }));
+
+  limparBusca?.addEventListener('click', () => {
+    campoBusca.value = '';
+    filtrar();
+    campoBusca.focus();
+  });
+  document.querySelector('.limpar-filtros')?.addEventListener('click', () => {
+    if (campoBusca) campoBusca.value = '';
+    escolherStatus(botoesStatus[0]);
+    if (chips[0]) chips[0].click(); else filtrar(); // "Todos" (o clique já chama filtrar)
+  });
 
   filtrar();
 }
@@ -735,3 +776,187 @@ document.querySelectorAll('.pagina-mapa').forEach((pagina) => {
     if (celular.matches && e.target.closest('.item-mapa')) mostrar(false, false);
   });
 });
+
+// ---------- Foto de perfil ----------
+// <form data-foto>: escolher o arquivo já envia. Antes, o navegador recorta a foto no centro e
+// reduz para 640x640 em JPEG: o envio fica leve (uma foto de celular tem 3 a 10 MB) e a foto sai
+// em pé (o navegador já aplica a rotação da câmera). A API trata a imagem de novo de qualquer jeito.
+document.querySelectorAll('form[data-foto]').forEach((form) => {
+  const campo = form.querySelector('input[type=file]');
+  const caixa = form.closest('.perfil-foto');
+  const LADO = 640;
+
+  const reduzir = async (arquivo) => {
+    const imagem = await createImageBitmap(arquivo, { imageOrientation: 'from-image' });
+    const lado = Math.min(imagem.width, imagem.height);
+    const tela = document.createElement('canvas');
+    tela.width = tela.height = Math.min(LADO, lado);
+    const ctx = tela.getContext('2d');
+    ctx.fillStyle = '#18181B'; // fundo para PNG transparente
+    ctx.fillRect(0, 0, tela.width, tela.height);
+    ctx.drawImage(imagem, (imagem.width - lado) / 2, (imagem.height - lado) / 2, lado, lado, 0, 0, tela.width, tela.height);
+    imagem.close();
+    const blob = await new Promise((ok) => tela.toBlob(ok, 'image/jpeg', 0.9));
+    return blob && new File([blob], 'foto.jpg', { type: 'image/jpeg' });
+  };
+
+  const previa = (arquivo) => {
+    const atual = caixa?.querySelector('.avatar');
+    if (!atual) return;
+    const img = document.createElement('img');
+    img.className = atual.className;
+    img.alt = '';
+    img.src = URL.createObjectURL(arquivo);
+    atual.replaceWith(img);
+  };
+
+  campo.addEventListener('change', async () => {
+    const original = campo.files[0];
+    if (!original) return;
+    if (!original.type.startsWith('image/')) {
+      alert('Escolha um arquivo de imagem (JPG, PNG, GIF ou WebP).');
+      campo.value = '';
+      return;
+    }
+    caixa?.classList.add('enviando');
+    let enviar = original;
+    try {
+      const menor = await reduzir(original);
+      if (menor) enviar = menor;
+    } catch { /* navegador sem suporte ao formato: manda o original, a API decide */ }
+    if (enviar.size > 5 * 1024 * 1024) {
+      caixa?.classList.remove('enviando');
+      alert('Foto grande demais. Escolha uma de até 5 MB.');
+      campo.value = '';
+      return;
+    }
+    if (enviar !== original) {
+      const troca = new DataTransfer();
+      troca.items.add(enviar);
+      campo.files = troca.files;
+    }
+    previa(enviar);
+    form.submit();
+  });
+});
+
+// ---------- Topo: pílula que desliza no menu ----------
+// A pílula (.menu-indicador) fica sobre a página atual. Com o mouse em cima de outro link, ela
+// desliza até ele e volta quando o mouse sai. Ao trocar de página, ela sai do link da página
+// anterior e desliza até o da nova (a posição antiga fica guardada no sessionStorage).
+(() => {
+  const trilho = document.querySelector('.menu-links');
+  if (!trilho) return;
+  const pilula = trilho.querySelector('.menu-indicador');
+  const atual = trilho.querySelector('a[aria-current="page"]');
+  const CHAVE = 'menu.pilula';
+  const comMouse = window.matchMedia('(hover: hover)').matches;
+
+  const mover = (link, animar = true) => {
+    if (!link) {
+      pilula.classList.remove('visivel');
+      return;
+    }
+    pilula.classList.toggle('sem-animacao', !animar);
+    pilula.classList.toggle('so-apontando', link !== atual);
+    pilula.style.left = link.offsetLeft + 'px';
+    pilula.style.width = link.offsetWidth + 'px';
+    pilula.classList.add('visivel');
+    if (!animar) void pilula.offsetWidth; // aplica já, sem animar, antes da próxima mudança
+  };
+
+  // Onde a pílula estava na página anterior (só quando não é o navegador que anima a troca)
+  let anterior = null;
+  try { anterior = JSON.parse(sessionStorage.getItem(CHAVE) || 'null'); } catch { /* modo privado */ }
+  const navegadorAnima = document.documentElement.classList.contains('vt');
+  if (atual && anterior && !navegadorAnima) {
+    pilula.classList.add('sem-animacao', 'visivel');
+    pilula.style.left = anterior.left + 'px';
+    pilula.style.width = anterior.width + 'px';
+    void pilula.offsetWidth;
+    requestAnimationFrame(() => mover(atual));
+  } else {
+    mover(atual, false);
+  }
+  // Rolar o trilho (celular) até a página atual, se ela estiver escondida para o lado
+  atual?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+
+  if (comMouse) {
+    trilho.querySelectorAll('a').forEach((link) => link.addEventListener('mouseenter', () => mover(link)));
+    trilho.addEventListener('mouseleave', () => mover(atual));
+  }
+  // As fontes terminam de carregar e a largura dos links muda: reposiciona
+  document.fonts?.ready.then(() => mover(atual, false));
+  window.addEventListener('resize', () => mover(atual, false));
+
+  // Ao sair da página, guarda onde a pílula está (o link da página atual), para a próxima continuar dali
+  window.addEventListener('pagehide', () => {
+    try {
+      sessionStorage.setItem(CHAVE, atual ? JSON.stringify({ left: atual.offsetLeft, width: atual.offsetWidth }) : 'null');
+    } catch { /* modo privado */ }
+  });
+})();
+
+// ---------- Topo: encolhe ao rolar ----------
+(() => {
+  const topo = document.querySelector('.topo');
+  if (!topo) return;
+  let agendado = false;
+  const conferir = () => { topo.classList.toggle('rolou', window.scrollY > 8); agendado = false; };
+  window.addEventListener('scroll', () => {
+    if (!agendado) { agendado = true; requestAnimationFrame(conferir); }
+  }, { passive: true });
+  conferir();
+})();
+
+// ---------- Troca de página ----------
+// Chrome, Edge e Safari animam sozinhos (CSS @view-transition). Nos outros, ao clicar num link do
+// próprio site, a página atual some de leve e uma barrinha corre no topo até a próxima chegar.
+// Não atrasamos a navegação: o navegador já vai buscando a próxima página enquanto isso acontece.
+(() => {
+  const navegadorAnima = 'onpagereveal' in window && CSS.supports?.('view-transition-name: a');
+  const semMovimento = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let barra = null;
+  let desistir = null;
+
+  const limpar = () => {
+    document.body.classList.remove('saindo');
+    barra?.remove();
+    barra = null;
+    clearTimeout(desistir);
+  };
+
+  const comecar = () => {
+    if (!barra) {
+      barra = document.createElement('div');
+      barra.className = 'barra-carregando';
+      document.body.append(barra);
+      void barra.offsetWidth;
+      barra.classList.add('ativa');
+    }
+    if (!navegadorAnima && !semMovimento) document.body.classList.add('saindo');
+    // Se por algum motivo a página não trocar (download, erro de rede), volta ao normal
+    clearTimeout(desistir);
+    desistir = setTimeout(limpar, 8000);
+  };
+
+  document.addEventListener('click', (e) => {
+    // Outro código já tratou o clique (abas sem recarregar, gaveta do mapa...): não é troca de página
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const link = e.target.closest('a[href]');
+    if (!link || link.target && link.target !== '_self' || link.hasAttribute('download')) return;
+    const destino = new URL(link.href, location.href);
+    if (destino.origin !== location.origin) return;
+    // Mesmo endereço só com #âncora: não troca de página
+    if (destino.pathname === location.pathname && destino.search === location.search
+        && link.getAttribute('href').includes('#')) return;
+    comecar();
+  });
+  // Formulários normais (busca, salvar...) também trocam de página
+  document.addEventListener('submit', (e) => {
+    if (e.defaultPrevented || e.target.target === '_blank') return;
+    comecar();
+  });
+  // Voltou pelo botão "voltar" e o navegador reaproveitou a página da memória: tira o efeito
+  window.addEventListener('pageshow', (e) => { if (e.persisted) limpar(); });
+})();

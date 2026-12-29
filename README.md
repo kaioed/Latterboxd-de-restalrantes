@@ -1,6 +1,6 @@
 # Mordida
 
-**Mordida** is a social app for keeping track of restaurants: mark the places you **have been** ("Já fui") or **want to go** ("Quero ir"), rate them, follow friends and see what they are marking in a feed. Restaurants near you are imported automatically from OpenStreetMap and shown on a map.
+**Mordida** is a social app for keeping track of restaurants: mark the places you **have been** ("Já fui") or **want to go** ("Quero ir"), rate them, follow friends and see what they are marking in a feed. Restaurants near you are imported automatically from OpenStreetMap and shown on a full-screen map.
 
 > The user interface is in Brazilian Portuguese.
 
@@ -14,9 +14,10 @@
 - **OpenStreetMap import**: each imported area ("zone") is a 10 km circle. When a user sets a location with no zone center within 7 km, the API imports the 50 best-known restaurants of that circle in the background. Nearby towns about 10 km apart, such as Londrina and Cambé, become separate zones. It uses Overpass, ranks results by how complete their OSM data is, and retries on failure.
 - **Instagram**: a restaurant can have the Instagram account of that branch, shown as a link on its page. Imports and the admin lookup fill it from OpenStreetMap when available; the admin can also set it by hand.
 - **Social**: follow other users, see their lists and a feed of their activity.
+- **Profile photo**: on your profile, click "Adicionar foto" and pick an image (JPG, PNG, GIF or WebP, up to 5 MB). The browser crops and shrinks it before sending, and the API stores it as a 320×320 JPEG in the database. Re-encoding the image also drops its metadata, such as the camera's GPS location. The photo shows in the header, on the profile, in the people search and in the feed.
 - **Admin**: one admin account, defined in a local `.env` file. Only the admin registers restaurants: they type the name and address, and the app looks up the rest on OpenStreetMap (location, food type, Instagram) and fills the form for review. The admin can also delete users and restaurants and see or re-run imports. The admin account does not keep a list of its own, so restaurant pages show it no "Já fui / Quero ir" block and no "+ Avaliar restaurante" button.
-- **Stays logged in**: the website session survives an app restart, so refreshing the page does not log you out. Log out from your own profile page.
-- **Design**: dark theme (`#0D0D0D` background, red `#E62E2D` accents, cream text), the app logo in the header, login screens, favicon and web app manifest, Plus Jakarta Sans and Inter fonts, card hover effects, a poster grid for lists, skeleton loaders and, for regular users, a floating "+ Avaliar restaurante" button.
+- **Stays logged in**: the website session survives an app restart, so refreshing the page does not log you out. Log out with **Sair** in the top menu.
+- **Design**: dark theme (`#0D0D0D` background, red `#E62E2D` accents, cream text), the app logo in the header, login screens, favicon and web app manifest, Plus Jakarta Sans and Inter fonts, card hover effects, a header whose main links sit in a track with a sliding red pill (it follows the mouse and glides from the old page to the new one) and that shrinks as you scroll, animated page changes (View Transitions where the browser supports them, otherwise a fade and a loading bar), a poster grid for lists, skeleton loaders and, for regular users, a floating "+ Avaliar restaurante" button.
 - **Fast static files**: CSS, JS, fonts and images get a content hash in their URL (`estilo-3f9a….css`) and are cached by the browser for 7 days. A changed file gets a new URL, so users never see stale styles. Fonts are self-hosted and preloaded.
 - **Validation on both sides**: forms are checked in the browser (red messages) and again on the server (Bean Validation) before any API call.
 
@@ -44,7 +45,7 @@ Tech stack: Java 27, Spring Boot 4.2, Maven (wrapper included), PostgreSQL 17 wi
 
 ## Getting started
 
-> All commands below start from the **repository root** (the folder that contains `back/` and `web/`).
+> Each command block below starts from the **repository root** (the folder that contains `back/` and `web/`).
 > If your terminal is somewhere else, for example inside `web/restaurante`, go back to the root first (`cd ../..`).
 
 ### 1. Start the database
@@ -109,11 +110,11 @@ The website reads these environment variables (all optional):
 ### Tests
 
 ```bash
-cd back && ./mvnw test
-cd web/restaurante && ./mvnw test
+(cd back && ./mvnw test)
+(cd web/restaurante && ./mvnw test)
 ```
 
-The unit tests need no database or network: business rules of the list, who may edit a restaurant, login throttling and timing, API parameter validation, CSRF protection, safe redirects after login and the rating form. The `contextLoads` test of `back/` starts the whole API, so it needs the database from step 1 running.
+The unit tests need no database or network: business rules of the list, who may edit a restaurant, login throttling and timing, API parameter validation, CSRF protection, safe redirects, the rating form and profile photo processing. The `contextLoads` test of `back/` starts the whole API, so it needs the database from step 1 running.
 
 ## Working in VS Code
 
@@ -134,13 +135,14 @@ back/
     │   ├── service/             # business rules, OSM importer, emails
     │   ├── entity/ repository/  # JPA entities and repositories
     │   ├── dto/                 # request/response records
-    │   ├── security/            # JWT, Spring Security config
+    │   ├── security/            # JWT, Spring Security config, login throttling
+    │   ├── exception/           # errors mapped to HTTP status codes
     │   ├── geo/                 # Nominatim and Overpass clients, distance math
     │   ├── admin/               # creates the admin account from .env
     │   └── config/              # async, CORS, OpenAPI
     └── resources/
         ├── application.yml
-        └── db/migration/        # Flyway migrations V1..V8 (V8: accent-insensitive search)
+        └── db/migration/        # Flyway migrations V1..V9 (V8: accent-insensitive search, V9: profile photos)
 
 web/restaurante/
 └── src/main/
@@ -177,6 +179,8 @@ web/restaurante/
 | `GET/POST/PUT/DELETE /me/lista` | Your list items. |
 | `GET /usuarios`, `/usuarios/{id}`, `/usuarios/{id}/lista` | Find people and see their lists. |
 | `POST/DELETE /usuarios/{id}/seguir` | Follow and unfollow. |
+| `POST /me/foto` (multipart, field `foto`), `DELETE /me/foto` | Upload or remove your profile photo. |
+| `GET /usuarios/{id}/foto` | A user's profile photo (`image/jpeg`). |
 | `GET /feed` | Activity of the people you follow. |
 | `GET /admin/restaurantes/pesquisa?nome&endereco` | Admin only: looks up a restaurant on OpenStreetMap from its name and address. Saves nothing. |
 | `/admin/usuarios`, `/admin/zonas`, `/admin/zonas/{id}/importar` | Admin only. |
@@ -190,7 +194,8 @@ Public routes: `POST /auth/**`, `GET /restaurantes/**`, `GET /usuarios/**` and t
 - **Tokens**: the JWT stays on the website's server, inside the session; the browser only gets an `HttpOnly` session cookie. The session id changes at login (no session fixation).
 - **CSRF**: every POST form of the website carries a random per-session token in a hidden `_csrf` field, added automatically to any `<form th:action>` (see `config/Csrf.java`). Requests without it are refused. Forms built by JavaScript read it from `<meta name="csrf">`. The `SameSite=Lax` cookie is a second barrier.
 - **Permissions**: the API enforces every rule from the token. The website only hides buttons and returns 404 on pages a user cannot use. Only the admin creates restaurants, edits imported or authorless ones, and deletes. A regular user may edit only restaurants they created themselves (before creation became admin-only).
-- **Redirects**: the `voltar`/`depois` parameters only accept paths on this site, never `//other-site`.
+- **Redirects**: after login the app always opens the home page (Minha lista; Explore for the admin). The `depois` parameter of the location page only accepts paths on this site, never `//other-site`.
+- **Uploads**: a profile photo is decoded and re-encoded by the API, so a file that is not a real image is refused, whatever its extension. Images over 40 megapixels are refused from their header, before decoding, so a huge image cannot exhaust memory.
 
 ## Troubleshooting
 

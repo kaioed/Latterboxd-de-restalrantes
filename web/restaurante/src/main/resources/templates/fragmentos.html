@@ -21,6 +21,9 @@
   <link rel="preload" th:href="@{/fonts/inter-400.woff2}" as="font" type="font/woff2" crossorigin>
   <link rel="preload" th:href="@{/fonts/plus-jakarta-sans-700.woff2}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" th:href="@{/css/estilo.css}">
+  <!-- Troca de página animada pelo próprio navegador (View Transitions): o evento chega antes
+       da 1ª pintura, então marcamos já aqui, no head, para o CSS e o app.js saberem. -->
+  <script>addEventListener('pagereveal', (e) => { if (e.viewTransition) document.documentElement.classList.add('vt'); });</script>
 </head>
 
 <body>
@@ -54,34 +57,67 @@
   <span class="mais" aria-hidden="true">+</span> Avaliar restaurante
 </a>
 
-<!-- Topo com o menu. @sessao é o bean Sessao: mostra links diferentes para quem está logado. -->
+<!--
+  Topo com o menu. @sessao é o bean Sessao: mostra links diferentes para quem está logado.
+  Os links principais ficam num "trilho" com uma pílula (.menu-indicador) que o app.js desliza
+  até o link apontado pelo mouse e, ao trocar de página, do link antigo até o novo.
+-->
 <header th:fragment="topo" class="topo" th:with="eu=${@sessao.usuarioLogado}">
   <a class="brand" th:href="@{/}" aria-label="Mordida: página inicial">
     <th:block th:replace="~{fragmentos :: brandLogo('', true)}"></th:block>
   </a>
-  <nav id="menu" aria-label="Menu principal">
+  <nav id="menu" aria-label="Menu principal" th:classappend="${eu} ? 'logado'">
     <!-- Deslogado só vê Entrar e Criar conta: o resto do site exige login -->
     <th:block th:if="${eu}">
-      <a th:unless="${@sessao.admin}" th:href="@{/lista}" th:aria-current="${caminho == '/lista'} ? 'page'">Minha lista</a>
-      <a th:href="@{/explorar}" th:aria-current="${caminho == '/explorar'} ? 'page'">Explorar</a>
-      <a th:href="@{/usuarios}" th:aria-current="${caminho == '/usuarios'} ? 'page'">Pessoas</a>
-      <a th:href="@{/feed}" th:aria-current="${caminho == '/feed'} ? 'page'">Feed</a>
-      <!-- Cidade atual: clicar leva para trocar -->
-      <a class="cidade-atual" th:href="@{/localizacao(depois=${caminho})}"
-         th:text="${@sessao.localizacao != null} ? ${@sessao.localizacao.cidade} : 'Informar cidade'"
-         title="Trocar minha localização">Cambé/PR</a>
-      <a th:if="${@sessao.admin}" th:href="@{/admin}" th:aria-current="${caminho == '/admin'} ? 'page'">Admin</a>
-      <a class="eu" th:href="@{/usuarios/{id}(id=${eu.id})}">
-        <span th:text="${eu.nome}">Nome</span>
-        <span th:if="${@sessao.admin}" class="selo selo-admin">admin</span>
-      </a>
-      <form method="post" th:action="@{/sair}" class="form-sair">
-        <button type="submit" class="link">Sair</button>
-      </form>
+      <div class="menu-links">
+        <span class="menu-indicador" aria-hidden="true"></span>
+        <a th:unless="${@sessao.admin}" th:href="@{/lista}" th:aria-current="${caminho == '/lista'} ? 'page'">
+          <svg class="menu-icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01"/></svg>
+          <span>Minha lista</span>
+        </a>
+        <a th:href="@{/explorar}" th:aria-current="${caminho == '/explorar'} ? 'page'">
+          <svg class="menu-icone" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg>
+          <span>Explorar</span>
+        </a>
+        <a th:href="@{/usuarios}" th:aria-current="${caminho == '/usuarios'} ? 'page'">
+          <svg class="menu-icone" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c1.9.6 3.1 2.3 3.5 5.2"/></svg>
+          <span>Pessoas</span>
+        </a>
+        <a th:href="@{/feed}" th:aria-current="${caminho == '/feed'} ? 'page'">
+          <svg class="menu-icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.2"/></svg>
+          <span>Feed</span>
+        </a>
+        <a th:if="${@sessao.admin}" th:href="@{/admin}" th:aria-current="${caminho == '/admin'} ? 'page'">
+          <svg class="menu-icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.5 3.2 8.2 7.5 9.5 4.3-1.3 7.5-5 7.5-9.5V6z"/><path d="m9 12 2 2 4-4"/></svg>
+          <span>Admin</span>
+        </a>
+      </div>
+      <div class="menu-conta">
+        <!-- Cidade atual: clicar leva para trocar -->
+        <a class="cidade-atual" th:href="@{/localizacao(depois=${caminho})}" title="Trocar minha localização">
+          <span class="cidade-ponto" aria-hidden="true"></span>
+          <span th:text="${@sessao.localizacao != null} ? ${@sessao.localizacao.cidade} : 'Informar cidade'">Cambé/PR</span>
+        </a>
+        <!-- Só o primeiro nome, para o topo não ficar comprido; o nome inteiro aparece ao passar o mouse -->
+        <a class="eu" th:href="@{/usuarios/{id}(id=${eu.id})}" th:title="${eu.nome}"
+           th:aria-current="${caminho == '/usuarios/' + eu.id} ? 'page'">
+          <th:block th:replace="~{fragmentos :: avatar(${eu}, 'mini')}"></th:block>
+          <span class="eu-nome" th:text="${#strings.arraySplit(eu.nome, ' ')[0]}">Nome</span>
+          <span th:if="${@sessao.admin}" class="selo selo-admin">admin</span>
+        </a>
+        <form method="post" th:action="@{/sair}" class="form-sair">
+          <button type="submit" class="botao-sair" aria-label="Sair da conta" title="Sair">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5M5 12h11"/></svg>
+          </button>
+        </form>
+      </div>
     </th:block>
     <th:block th:unless="${eu}">
-      <a th:href="@{/entrar}" th:aria-current="${caminho == '/entrar'} ? 'page'">Entrar</a>
-      <a th:href="@{/cadastrar}" class="botao">Criar conta</a>
+      <a class="botao-entrar" th:href="@{/entrar}" th:aria-current="${caminho == '/entrar'} ? 'page'">Entrar</a>
+      <a class="botao botao-criar" th:href="@{/cadastrar}" th:aria-current="${caminho == '/cadastrar'} ? 'page'">
+        <span>Criar conta</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </a>
     </th:block>
   </nav>
 </header>
@@ -100,9 +136,9 @@
 
 <!-- Avatar: foto ou círculo com as iniciais -->
 <th:block th:fragment="avatar(usuario, classe)">
-  <img th:if="${usuario.fotoUrl != null and #strings.startsWith(usuario.fotoUrl, 'https://')}"
-       th:class="'avatar ' + ${classe}" th:src="${usuario.fotoUrl}" alt="">
-  <span th:unless="${usuario.fotoUrl != null and #strings.startsWith(usuario.fotoUrl, 'https://')}"
+  <img th:if="${usuario.temFoto()}" th:class="'avatar ' + ${classe}" th:src="@{${usuario.fotoUrl}}" alt=""
+       width="92" height="92" loading="lazy" decoding="async">
+  <span th:unless="${usuario.temFoto()}"
         th:class="'avatar ' + ${classe}" aria-hidden="true" th:text="${usuario.iniciais()}">AB</span>
 </th:block>
 

@@ -12,7 +12,9 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.InitBinder;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.client.ResourceAccessException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.servlet.ModelAndView;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import web.restaurante.client.ApiException;
 import web.restaurante.config.Csrf;
 import web.restaurante.dto.StatusLista;
@@ -68,6 +70,16 @@ public class WebAdvice {
         }
         HttpStatus status = HttpStatus.resolve(e.getStatus());
         return paginaDeErro(status != null ? status : HttpStatus.BAD_GATEWAY, e.getMessage());
+    }
+
+    /**
+     * Arquivo maior que spring.servlet.multipart.max-file-size. Acontece antes de chegar ao
+     * controller (o Spring lê o arquivo primeiro), por isso é tratado aqui.
+     */
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public String arquivoGrande(RedirectAttributes redirect) {
+        redirect.addFlashAttribute("aviso", "Foto grande demais. Escolha uma de até 5 MB.");
+        return sessao.isLogado() ? "redirect:/usuarios/" + sessao.getUsuarioId() : "redirect:/";
     }
 
     /** Não conseguiu nem conectar na API (back-end desligado?). */

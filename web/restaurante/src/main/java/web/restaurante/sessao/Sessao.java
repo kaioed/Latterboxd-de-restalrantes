@@ -7,6 +7,7 @@ import web.restaurante.dto.Localizacao;
 import web.restaurante.dto.TokenResponse;
 import web.restaurante.dto.UsuarioResumo;
 
+import java.io.Serial;
 import java.io.Serializable;
 import java.time.Instant;
 
@@ -18,6 +19,14 @@ import java.time.Instant;
 @Component
 @SessionScope
 public class Sessao implements Serializable {
+
+    /**
+     * Fixo de propósito: sem ele o Java calcula um número a partir dos métodos da classe, e
+     * qualquer método novo impedia de ler as sessões gravadas em disco (todo mundo deslogado).
+     * O valor é o que a classe tinha antes de ele ser fixado, para as sessões atuais continuarem valendo.
+     */
+    @Serial
+    private static final long serialVersionUID = -8022441074625359759L;
 
     private String token;
     private Instant expiraEm;
@@ -32,6 +41,13 @@ public class Sessao implements Serializable {
         this.usuario = resposta.usuario();
         this.papel = resposta.papel();
         this.localizacao = resposta.localizacao();
+    }
+
+    /** Depois de trocar a foto: o menu do topo passa a mostrar a nova. */
+    public void atualizarUsuario(UsuarioResumo usuario) {
+        if (this.usuario != null && usuario != null && this.usuario.id().equals(usuario.id())) {
+            this.usuario = usuario;
+        }
     }
 
     /** Depois que a pessoa informa onde está. */

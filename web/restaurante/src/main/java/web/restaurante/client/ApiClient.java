@@ -2,6 +2,9 @@ package web.restaurante.client;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.http.HttpEntity;
+import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
@@ -173,6 +176,34 @@ public class ApiClient {
     public List<ListaItemResponse> listaDoUsuario(Long id, StatusLista status, TipoComida tipo) {
         return enviar(api.get().uri(filtrosDeLista("/usuarios/" + id + "/lista", status, tipo)),
                 new ParameterizedTypeReference<>() {});
+    }
+
+    // ---------- Foto de perfil ----------
+
+    /** Envia a foto como multipart (campo "foto"). A API trata a imagem e devolve meu novo resumo. */
+    public UsuarioResumo enviarFoto(byte[] imagem) {
+        // O nome do arquivo (getFilename) é o que faz a parte ir como arquivo, e não como texto
+        ByteArrayResource arquivo = new ByteArrayResource(imagem) {
+            @Override
+            public String getFilename() {
+                return "foto";
+            }
+        };
+        HttpHeaders cabecalhos = new HttpHeaders();
+        cabecalhos.setContentType(MediaType.APPLICATION_OCTET_STREAM);
+        LinkedMultiValueMap<String, Object> corpo = new LinkedMultiValueMap<>();
+        corpo.add("foto", new HttpEntity<>(arquivo, cabecalhos));
+        return enviar(api.post().uri("/me/foto").contentType(MediaType.MULTIPART_FORM_DATA).body(corpo),
+                new ParameterizedTypeReference<>() {});
+    }
+
+    public void removerFoto() {
+        enviar(api.delete().uri("/me/foto"), null);
+    }
+
+    /** Os bytes (JPEG) da foto de alguém. ApiException 404 se a pessoa não tem foto. */
+    public byte[] foto(Long usuarioId) {
+        return enviar(api.get().uri("/usuarios/{id}/foto", usuarioId), new ParameterizedTypeReference<>() {});
     }
 
     public void seguir(Long id) {

@@ -11,8 +11,6 @@
     <p th:if="${param.expirou}" class="erro-geral">Sua sessão expirou. Entre de novo.</p>
     <form method="post" th:action="@{/entrar}" th:object="${form}" class="formulario" novalidate>
       <p th:each="erro : ${#fields.globalErrors()}" class="erro-geral" role="alert" th:text="${erro}"></p>
-      <!-- Para onde voltar depois de entrar (página que pediu login) -->
-      <input th:if="${voltar}" type="hidden" name="voltar" th:value="${voltar}">
 
       <label>E-mail <input type="email" th:field="*{email}" autocomplete="email" autofocus
                             required maxlength="254" data-msg-obrigatorio="Digite o e-mail"></label>

@@ -41,7 +41,7 @@
         <!-- Não logado -->
         <th:block th:unless="${@sessao.logado}">
           <h2>Minha lista</h2>
-          <p><a th:href="@{/entrar(voltar=${caminho})}">Entre</a> para marcar como "Já fui" ou "Quero ir".</p>
+          <p><a th:href="@{/entrar}">Entre</a> para marcar como "Já fui" ou "Quero ir".</p>
         </th:block>
 
         <!-- Já está na minha lista: mostra a avaliação -->

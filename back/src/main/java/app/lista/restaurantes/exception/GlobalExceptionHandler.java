@@ -17,6 +17,7 @@ import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 import java.time.Instant;
 import java.util.LinkedHashMap;
@@ -111,6 +112,12 @@ public class GlobalExceptionHandler {
                                                          HttpServletRequest req) {
         String msg = "Parâmetro obrigatório ausente: '" + ex.getParameterName() + "'";
         return resposta(HttpStatus.BAD_REQUEST, msg, req, null);
+    }
+
+    /** Arquivo maior que spring.servlet.multipart.max-file-size (foto de perfil). */
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<ErroResponse> arquivoGrande(MaxUploadSizeExceededException ex, HttpServletRequest req) {
+        return resposta(HttpStatus.CONTENT_TOO_LARGE, "Arquivo grande demais. Envie uma foto de até 5 MB", req, null);
     }
 
     /** Qualquer erro não previsto: registra no log e não expõe detalhes ao cliente. */

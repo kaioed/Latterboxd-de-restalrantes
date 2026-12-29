@@ -10,7 +10,6 @@ import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.web.util.UriComponentsBuilder;
 import web.restaurante.client.ApiClient;
@@ -29,33 +28,29 @@ public class AuthController {
     private final Sessao sessao;
 
     @GetMapping("/entrar")
-    public String entrar(@RequestParam(required = false) String voltar, Model model) {
+    public String entrar(Model model) {
         if (sessao.isLogado()) {
             return "redirect:/"; // já entrou: vai direto para o app
         }
         model.addAttribute("form", new LoginForm());
-        model.addAttribute("voltar", voltar);
         return "entrar";
     }
 
     @PostMapping("/entrar")
     public String entrar(@Valid @ModelAttribute("form") LoginForm form, BindingResult erros,
-                         @RequestParam(required = false) String voltar, Model model,
                          HttpServletRequest request, RedirectAttributes redirect) {
         // Campo vazio ou e-mail inválido: mostra o erro sem chamar a API
         if (erros.hasErrors()) {
-            model.addAttribute("voltar", voltar);
             return "entrar";
         }
         try {
-            return logar(api.login(form), voltar, request, redirect);
+            return logar(api.login(form), request, redirect);
         } catch (ApiException e) {
             // 401 aqui é e-mail ou senha errados: mostra no formulário
             if (!e.isErroDoFormulario() && e.getStatus() != 401) {
                 throw e;
             }
             ErrosApi.copiar(e, erros);
-            model.addAttribute("voltar", voltar);
             return "entrar";
         }
     }
@@ -76,7 +71,7 @@ public class AuthController {
             return "cadastrar";
         }
         try {
-            return logar(api.registrar(form), null, request, redirect);
+            return logar(api.registrar(form), request, redirect);
         } catch (ApiException e) {
             if (!e.isErroDoFormulario()) {
                 throw e;
@@ -96,7 +91,8 @@ public class AuthController {
         return "redirect:/entrar";
     }
 
-    private String logar(TokenResponse resposta, String voltar, HttpServletRequest request,
+    /** Depois de entrar (ou criar a conta), sempre abre a tela inicial: a Minha lista (admin: o Explorar). */
+    private String logar(TokenResponse resposta, HttpServletRequest request,
                          RedirectAttributes redirect) {
         // Troca o id da sessão no login (evita "session fixation": alguém que conhecia
         // o id antigo não herda o login)
@@ -104,7 +100,7 @@ public class AuthController {
         request.changeSessionId();
         sessao.entrar(resposta);
         redirect.addFlashAttribute("aviso", "Olá, " + resposta.usuario().nome() + "!");
-        String destino = paginaInicial(sessao, destinoSeguro(voltar));
+        String destino = paginaInicial(sessao, "/");
         if (resposta.localizacao() == null) {
             // Ainda não sabemos onde a pessoa está: pergunta antes de abrir o app
             return "redirect:" + UriComponentsBuilder.fromPath("/localizacao")
@@ -122,7 +118,7 @@ public class AuthController {
         return sessao.isAdmin() ? "/explorar" : "/lista";
     }
 
-    /** Só aceita voltar para uma página deste site (nunca para "//outro-site.com"). */
+    /** Só aceita voltar para uma página deste site (nunca para "//outro-site.com"). Usado no "depois" da localização. */
     static String destinoSeguro(String voltar) {
         if (voltar != null && voltar.startsWith("/") && !voltar.startsWith("//") && !voltar.startsWith("/\\")) {
             return voltar;

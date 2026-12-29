@@ -10,6 +10,14 @@ import java.util.stream.Collectors;
  */
 public record UsuarioResumo(Long id, String nome, String fotoUrl) implements Serializable {
 
+    /**
+     * Tem foto que podemos mostrar? A foto enviada pelo usuário vem como "/usuarios/5/foto?v=..."
+     * (este site repassa da API, veja FotoController). Qualquer outro endereço é ignorado.
+     */
+    public boolean temFoto() {
+        return fotoUrl != null && (fotoUrl.startsWith("/usuarios/") || fotoUrl.startsWith("https://"));
+    }
+
     /** "Ana Maria Souza" -> "AM", para o círculo do avatar. */
     public String iniciais() {
         if (nome == null || nome.isBlank()) {

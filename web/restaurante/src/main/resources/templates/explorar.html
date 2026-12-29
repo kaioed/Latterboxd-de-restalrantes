@@ -15,76 +15,109 @@
   </button>
 
   <aside class="painel-mapa" id="painel-mapa" aria-label="Lista de restaurantes">
-    <div class="painel-topo">
-      <h1>Explorar</h1>
-      <button type="button" class="fechar-painel" aria-label="Fechar a lista" title="Fechar">×</button>
-    </div>
-
-    <!-- Usuário comum adiciona um restaurante existente à lista; só o admin cadastra novos -->
-    <a th:if="${@sessao.admin}" class="botao" th:href="@{/restaurantes/novo}">+ Cadastrar restaurante</a>
-    <a th:if="${temLista}" class="botao" th:href="@{/lista/adicionar}">+ Adicionar à minha lista</a>
-
-    <div class="abas">
-      <a th:if="${@sessao.localizacao}" th:href="@{/explorar}" th:classappend="${perto} ? 'ativa'"
-         th:text="|Perto de mim (${@sessao.localizacao.raioKm} km)|">Perto de mim</a>
-      <a th:href="@{/explorar(alcance='todos')}" th:classappend="${!perto and !soMinhaLista} ? 'ativa'">Todos</a>
-      <a th:if="${temLista}" th:href="@{/explorar(lista=1)}" th:classappend="${soMinhaLista} ? 'ativa'">Minha lista</a>
-    </div>
-    <p th:unless="${@sessao.localizacao}" class="discreto">
-      <a th:href="@{/localizacao(depois='/explorar')}">Informe onde você está</a> para ver os restaurantes perto de você.
-    </p>
-
-    <!-- Os filtros não recarregam a página: o app.js esconde os cartões e pinos que não batem -->
-    <input type="search" id="busca-mapa" autocomplete="off"
-           th:placeholder="${soMinhaLista} ? 'Buscar na minha lista…' : 'Buscar restaurante…'"
-           aria-label="Buscar pelo nome ou endereço">
-    <div class="filtros-mapa" th:if="${temLista}">
-      <select id="filtro-status" aria-label="Status">
-        <option value="">Todos os status</option>
-        <option th:each="s : ${statusLista}" th:value="${s}" th:text="${s.rotulo}">Já fui</option>
-        <option th:unless="${soMinhaLista}" value="FORA">Fora da minha lista</option>
-      </select>
-    </div>
-    <!-- Os botões de tipo guardam a escolha neste campo escondido, que o app.js lê ao filtrar -->
-    <input type="hidden" id="filtro-tipo" value="">
-    <div th:replace="~{fragmentos :: chipsTipo(null, false)}"></div>
-    <p class="discreto contagem" id="contagem" aria-live="polite"></p>
-
-    <ul class="lista-mapa">
-      <li th:each="p : ${pontos}" th:with="r=${p.restaurante}"
-          th:data-lat="${r.latitude}" th:data-lng="${r.longitude}"
-          th:data-nome="${r.nome}" th:data-endereco="${r.endereco}"
-          th:data-tipo="${r.tipoComida.rotulo}" th:data-tipo-codigo="${r.tipoComida}"
-          th:data-status="${p.status}" th:data-href="@{/restaurantes/{id}(id=${r.id})}">
-        <button type="button" class="item-mapa">
-          <span th:replace="~{fragmentos :: iconeTipo(${r.tipoComida}, 'pequeno')}"></span>
-          <span class="cartao-corpo">
-          <span class="cartao-topo">
-            <strong th:text="${r.nome}">Nome</strong>
-            <span th:if="${p.status}" th:class="'selo selo-' + ${p.status}" th:text="${p.status.rotulo}">Já fui</span>
-          </span>
-          <span class="discreto" th:text="${r.tipoComida.rotulo + ' · ' + r.endereco}">Tipo · Endereço</span>
-          <th:block th:if="${p.item != null and p.item.nota != null}">
-            <span th:replace="~{fragmentos :: estrelas(${p.item.nota})}"></span>
-          </th:block>
-          </span>
+    <!-- Parte de cima: fica parada; só a lista embaixo rola -->
+    <div class="painel-cabeca">
+      <div class="painel-topo">
+        <div>
+          <h1>Explorar</h1>
+          <p class="painel-sub">
+            <th:block th:if="${@sessao.localizacao}"><span class="cidade-ponto" aria-hidden="true"></span><span th:text="${@sessao.localizacao.cidade}">Londrina/PR</span> · </th:block>
+            <span class="painel-total" th:text="${#lists.size(pontos) == 1} ? '1 lugar' : |${#lists.size(pontos)} lugares|">12 lugares</span>
+          </p>
+        </div>
+        <button type="button" class="fechar-painel" aria-label="Fechar a lista" title="Fechar (Esc)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
         </button>
-      </li>
-    </ul>
-    <p th:if="${#lists.isEmpty(pontos)}" class="vazio">
-      <th:block th:if="${soMinhaLista}">Sua lista está vazia. <a th:href="@{/explorar}">Veja os restaurantes perto de você</a>.</th:block>
-      <th:block th:unless="${soMinhaLista}">
-        Nenhum restaurante encontrado<th:block th:if="${perto}"> perto de você.
-        Se você acabou de informar sua cidade, estamos buscando os restaurantes da região: volte em alguns minutos,
-        ou <a th:href="@{/explorar(alcance='todos')}">veja todos</a></th:block>.
-      </th:block>
-    </p>
+      </div>
 
-    <p class="legenda" th:if="${temLista}">
-      <span class="bolinha ja-fui"></span> Já fui
-      <span class="bolinha quero-ir"></span> Quero ir
-      <th:block th:unless="${soMinhaLista}"><span class="bolinha padrao"></span> Fora da lista</th:block>
-    </p>
+      <!-- Usuário comum adiciona um restaurante existente à lista; só o admin cadastra novos -->
+      <a th:if="${@sessao.admin}" class="botao painel-acao" th:href="@{/restaurantes/novo}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Cadastrar restaurante</a>
+      <a th:if="${temLista}" class="botao painel-acao" th:href="@{/lista/adicionar}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Adicionar à minha lista</a>
+
+      <!-- Quais restaurantes: cada opção recarrega a página (com animação de troca) -->
+      <nav class="segmentos" aria-label="Quais restaurantes mostrar">
+        <a th:if="${@sessao.localizacao}" th:href="@{/explorar}" th:classappend="${perto} ? 'ativa'"
+           th:aria-current="${perto} ? 'page'">
+          <span>Perto de mim</span><small th:text="|${@sessao.localizacao.raioKm} km|">10 km</small>
+        </a>
+        <a th:href="@{/explorar(alcance='todos')}" th:classappend="${!perto and !soMinhaLista} ? 'ativa'"
+           th:aria-current="${!perto and !soMinhaLista} ? 'page'">
+          <span>Todos</span><small>região</small>
+        </a>
+        <a th:if="${temLista}" th:href="@{/explorar(lista=1)}" th:classappend="${soMinhaLista} ? 'ativa'"
+           th:aria-current="${soMinhaLista} ? 'page'">
+          <span>Minha lista</span><small>salvos</small>
+        </a>
+      </nav>
+      <p th:unless="${@sessao.localizacao}" class="discreto painel-dica">
+        <a th:href="@{/localizacao(depois='/explorar')}">Informe onde você está</a> para ver os restaurantes perto de você.
+      </p>
+
+      <!-- Os filtros não recarregam a página: o app.js esconde os cartões e pinos que não batem -->
+      <div class="campo-busca">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>
+        <input type="search" id="busca-mapa" autocomplete="off"
+               th:placeholder="${soMinhaLista} ? 'Buscar na minha lista…' : 'Buscar por nome ou endereço…'"
+               aria-label="Buscar pelo nome ou endereço">
+        <button type="button" class="limpar-busca" aria-label="Limpar a busca" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>
+        </button>
+      </div>
+
+      <!-- Status: botões que guardam a escolha no campo escondido #filtro-status (o app.js filtra por ele) -->
+      <th:block th:if="${temLista}">
+        <input type="hidden" id="filtro-status" value="">
+        <div class="filtro-status" role="group" aria-label="Filtrar por status">
+          <button type="button" class="ativo" data-status="" aria-pressed="true">Todos</button>
+          <button type="button" data-status="JA_FUI" aria-pressed="false"><span class="bolinha ja-fui"></span>Já fui</button>
+          <button type="button" data-status="QUERO_IR" aria-pressed="false"><span class="bolinha quero-ir"></span>Quero ir</button>
+          <button th:unless="${soMinhaLista}" type="button" data-status="FORA" aria-pressed="false"><span class="bolinha padrao"></span>Fora</button>
+        </div>
+      </th:block>
+      <!-- Os botões de tipo guardam a escolha neste campo escondido, que o app.js lê ao filtrar -->
+      <input type="hidden" id="filtro-tipo" value="">
+      <div th:replace="~{fragmentos :: chipsTipo(null, false)}"></div>
+    </div>
+
+    <div class="painel-corpo">
+      <p class="contagem" id="contagem" aria-live="polite"></p>
+      <ul class="lista-mapa">
+        <li th:each="p : ${pontos}" th:with="r=${p.restaurante}"
+            th:data-lat="${r.latitude}" th:data-lng="${r.longitude}"
+            th:data-nome="${r.nome}" th:data-endereco="${r.endereco}"
+            th:data-tipo="${r.tipoComida.rotulo}" th:data-tipo-codigo="${r.tipoComida}"
+            th:data-status="${p.status}" th:data-href="@{/restaurantes/{id}(id=${r.id})}">
+          <button type="button" class="item-mapa">
+            <span th:replace="~{fragmentos :: iconeTipo(${r.tipoComida}, 'pequeno')}"></span>
+            <span class="cartao-corpo">
+            <span class="cartao-topo">
+              <strong th:text="${r.nome}">Nome</strong>
+              <span th:if="${p.status}" th:class="'selo selo-' + ${p.status}" th:text="${p.status.rotulo}">Já fui</span>
+            </span>
+            <span class="discreto" th:text="${r.tipoComida.rotulo + ' · ' + r.endereco}">Tipo · Endereço</span>
+            <th:block th:if="${p.item != null and p.item.nota != null}">
+              <span th:replace="~{fragmentos :: estrelas(${p.item.nota})}"></span>
+            </th:block>
+            </span>
+            <svg class="item-seta" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+          </button>
+        </li>
+      </ul>
+      <p class="vazio-filtro" hidden>
+        Nada encontrado com esses filtros.
+        <button type="button" class="link limpar-filtros">Limpar filtros</button>
+      </p>
+      <p th:if="${#lists.isEmpty(pontos)}" class="vazio">
+        <th:block th:if="${soMinhaLista}">Sua lista está vazia. <a th:href="@{/explorar}">Veja os restaurantes perto de você</a>.</th:block>
+        <th:block th:unless="${soMinhaLista}">
+          Nenhum restaurante encontrado<th:block th:if="${perto}"> perto de você.
+          Se você acabou de informar sua cidade, estamos buscando os restaurantes da região: volte em alguns minutos,
+          ou <a th:href="@{/explorar(alcance='todos')}">veja todos</a></th:block>.
+        </th:block>
+      </p>
+    </div>
   </aside>
 
   <!-- data-mapa-busca: o app.js põe um pino para cada <li> da lista -->
