@@ -9,11 +9,22 @@
     <h1>Minha lista</h1>
     <div class="botoes">
       <a class="botao" th:href="@{/lista/adicionar}">+ Adicionar restaurante</a>
-      <a class="botao secundario" th:href="@{/mapa}">Abrir no mapa</a>
+      <a class="botao secundario" th:href="@{/explorar(lista=1)}">Abrir no mapa</a>
       <a class="botao secundario" th:href="@{/usuarios/{id}(id=${@sessao.usuarioId})}">Ver meu perfil</a>
     </div>
   </div>
+  <!-- Lista ainda vazia (sem filtro nenhum): convida a conhecer os lugares por perto -->
+  <a th:if="${listaVazia}" class="convite-explorar" th:href="@{/explorar}">
+    <span class="convite-icone" aria-hidden="true">📍</span>
+    <span>
+      <strong>Conheça os restaurantes perto de você</strong>
+      <span class="convite-texto">Sua lista ainda está vazia. Abra o mapa, veja o que tem por perto e marque onde você quer ir.</span>
+    </span>
+    <span class="convite-seta" aria-hidden="true">→</span>
+  </a>
+  <th:block th:unless="${listaVazia}">
   <section th:replace="~{fragmentos :: listaComAbas('/lista', 'Nada aqui ainda. Clique em “+ Adicionar restaurante” e digite o nome de um lugar que você já foi ou quer ir.')}"></section>
+  </th:block>
 </main>
 
 <div th:replace="~{fragmentos :: avisos}"></div>

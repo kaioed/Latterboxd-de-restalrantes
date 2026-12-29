@@ -112,7 +112,7 @@ function mapaDeEscolha(el) {
   });
 }
 
-// Página /mapa: <div data-mapa-busca="seletor dos itens">. Cada item da lista ao lado vira um pino.
+// Página /explorar (mapa em tela cheia): <div data-mapa-busca="seletor dos itens">. Cada item da lista ao lado vira um pino.
 // A busca e os filtros escondem itens e pinos sem recarregar; clicar num item leva até o pino.
 function mapaDeBusca(el) {
   const mapa = criarMapa(el);
@@ -702,3 +702,36 @@ document.querySelectorAll('form[novalidate]').forEach((form) => {
   // A primeira entrada do histórico também precisa do estado, senão "voltar" até ela não troca nada
   if (document.querySelector('[data-parcial]')) history.replaceState({ parcial: true }, '', location.href);
 })();
+
+// ---------- Explorar: gaveta com a lista de restaurantes por cima do mapa ----------
+// Começa fechada (a tela é o mapa). O botão "Lista de restaurantes" abre; o "×" e o Esc fecham.
+// Trocar de aba recarrega a página: guardamos no sessionStorage se estava aberta, para continuar.
+document.querySelectorAll('.pagina-mapa').forEach((pagina) => {
+  const painel = pagina.querySelector('.painel-mapa');
+  const abrir = pagina.querySelector('.abrir-painel');
+  if (!painel || !abrir) return;
+  const CHAVE = 'explorar.painelAberto';
+  const celular = window.matchMedia('(max-width: 700px)');
+
+  const mostrar = (aberto, focar) => {
+    pagina.classList.toggle('painel-aberto', aberto);
+    abrir.setAttribute('aria-expanded', String(aberto));
+    painel.inert = !aberto; // fechada: o Tab do teclado não entra na lista escondida
+    try { sessionStorage.setItem(CHAVE, aberto ? '1' : ''); } catch { /* modo privado */ }
+    if (focar) (aberto ? painel.querySelector('#busca-mapa') : abrir)?.focus({ preventScroll: true });
+  };
+
+  let lembrado = false;
+  try { lembrado = sessionStorage.getItem(CHAVE) === '1'; } catch { /* modo privado */ }
+  mostrar(lembrado, false);
+
+  abrir.addEventListener('click', () => mostrar(true, true));
+  pagina.querySelector('.fechar-painel')?.addEventListener('click', () => mostrar(false, true));
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && pagina.classList.contains('painel-aberto')) mostrar(false, true);
+  });
+  // No celular a gaveta cobre o mapa: ao escolher um restaurante, fecha para mostrar o pino
+  painel.addEventListener('click', (e) => {
+    if (celular.matches && e.target.closest('.item-mapa')) mostrar(false, false);
+  });
+});

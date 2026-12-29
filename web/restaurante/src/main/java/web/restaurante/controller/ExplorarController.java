@@ -8,14 +8,19 @@ import org.springframework.web.bind.annotation.RequestParam;
 import web.restaurante.client.ApiClient;
 import web.restaurante.dto.ListaItemResponse;
 import web.restaurante.dto.Localizacao;
+import web.restaurante.dto.RestauranteResponse;
 import web.restaurante.dto.StatusLista;
-import web.restaurante.dto.TipoComida;
 import web.restaurante.sessao.Sessao;
 
+import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-/** Página inicial: todos os restaurantes no mapa e na lista, com busca e filtro de tipo. */
+/**
+ * Explorar: o mapa em tela cheia com os restaurantes. A lista fica numa gaveta que abre
+ * pelo botão "Lista de restaurantes" em cima do mapa. A busca por nome e os filtros rodam no
+ * navegador (app.js), sem recarregar a página: aqui só mandamos os restaurantes uma vez.
+ */
 @Controller
 @RequiredArgsConstructor
 public class ExplorarController {
@@ -23,31 +28,63 @@ public class ExplorarController {
     private final ApiClient api;
     private final Sessao sessao;
 
-    // GET /?tipo=PIZZA&busca=forno            (perto de mim, se eu informei onde estou)
-    // GET /?alcance=todos                     (todos os restaurantes do app)
+    /**
+     * Página inicial: a lista pessoal do usuário. O admin não tem lista própria,
+     * então vai direto para o Explorar. (Sem login, o LoginInterceptor já mandou para /entrar.)
+     */
     @GetMapping("/")
-    public String explorar(@RequestParam(required = false) TipoComida tipo,
-                           @RequestParam(required = false) String busca,
-                           @RequestParam(required = false) String alcance,
-                           Model model) {
-        // O campo tem maxlength=100, mas a URL pode ser editada à mão: corta em vez de dar erro na API
-        if (busca != null && busca.length() > 100) {
-            busca = busca.substring(0, 100);
-        }
-        Localizacao local = sessao.getLocalizacao();
-        boolean perto = local != null && !"todos".equals(alcance);
-        model.addAttribute("restaurantes", perto ? api.listarPerto(tipo, busca, local) : api.listarRestaurantes(tipo, busca));
-        model.addAttribute("perto", perto);
-        model.addAttribute("tipo", tipo);
-        model.addAttribute("busca", busca);
+    public String inicio() {
+        return sessao.isAdmin() ? "redirect:/explorar" : "redirect:/lista";
+    }
 
-        // Logado: id do restaurante -> "Já fui"/"Quero ir", para colorir os pinos e cartões
-        Map<Long, StatusLista> meusStatus = Map.of();
-        if (sessao.isLogado()) {
-            meusStatus = api.minhaLista(null, null).stream()
-                    .collect(Collectors.toMap(i -> i.restaurante().id(), ListaItemResponse::status, (a, b) -> a));
+    // GET /explorar                 perto de mim (ou todos, se a pessoa não informou onde está)
+    // GET /explorar?alcance=todos   todos os restaurantes do app
+    // GET /explorar?lista=1         só os da minha lista
+    @GetMapping("/explorar")
+    public String explorar(@RequestParam(required = false) String alcance,
+                           @RequestParam(required = false) String lista, Model model) {
+        Localizacao local = sessao.getLocalizacao();
+        boolean temLista = sessao.isLogado() && !sessao.isAdmin();
+        boolean soMinhaLista = temLista && lista != null;
+        boolean perto = !soMinhaLista && local != null && !"todos".equals(alcance);
+
+        List<ListaItemResponse> minhaLista = temLista ? api.minhaLista(null, null) : List.of();
+        Map<Long, ListaItemResponse> meus = minhaLista.stream()
+                .collect(Collectors.toMap(i -> i.restaurante().id(), i -> i, (a, b) -> a));
+
+        // Cada pino: o restaurante + o meu item (status/nota), se eu tiver
+        List<Ponto> pontos;
+        if (soMinhaLista) {
+            pontos = minhaLista.stream().map(i -> new Ponto(i.restaurante(), i)).toList();
+        } else {
+            List<RestauranteResponse> restaurantes = perto ? api.listarPerto(null, null, local)
+                    : api.listarRestaurantes(null, null);
+            pontos = restaurantes.stream().map(r -> new Ponto(r, meus.get(r.id()))).toList();
         }
-        model.addAttribute("meusStatus", meusStatus);
+        model.addAttribute("pontos", pontos);
+        model.addAttribute("perto", perto);
+        model.addAttribute("soMinhaLista", soMinhaLista);
+        model.addAttribute("temLista", temLista);
+        // O mapa abre sempre na região do usuário; o círculo do raio só aparece em "Perto de mim"
+        model.addAttribute("centro", local);
         return "explorar";
+    }
+
+    /** Endereço antigo do mapa: /mapa (minha lista), /mapa?todos (perto), /mapa?todos&alcance=todos. */
+    @GetMapping("/mapa")
+    public String mapaAntigo(@RequestParam(required = false) String todos,
+                             @RequestParam(required = false) String alcance) {
+        if (todos == null) {
+            return "redirect:/explorar?lista=1";
+        }
+        return "todos".equals(alcance) ? "redirect:/explorar?alcance=todos" : "redirect:/explorar";
+    }
+
+    /** Um pino: restaurante e, se estiver na minha lista, o item (status, nota). */
+    public record Ponto(RestauranteResponse restaurante, ListaItemResponse item) {
+
+        public StatusLista status() {
+            return item == null ? null : item.status();
+        }
     }
 }

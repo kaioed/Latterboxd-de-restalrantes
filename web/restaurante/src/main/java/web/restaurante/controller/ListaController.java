@@ -38,7 +38,11 @@ public class ListaController {
     @GetMapping("/lista")
     public String minhaLista(@RequestParam(required = false) StatusLista status,
                              @RequestParam(required = false) TipoComida tipo, Model model) {
-        model.addAttribute("itens", api.minhaLista(status, tipo));
+        var itens = api.minhaLista(status, tipo);
+        model.addAttribute("itens", itens);
+        // Lista vazia de verdade (não só pelo filtro): a tela mostra o convite para o Explorar
+        boolean semFiltro = status == null && tipo == null;
+        model.addAttribute("listaVazia", itens.isEmpty() && (semFiltro || api.minhaLista(null, null).isEmpty()));
         model.addAttribute("status", status);
         model.addAttribute("tipo", tipo);
         return "lista";

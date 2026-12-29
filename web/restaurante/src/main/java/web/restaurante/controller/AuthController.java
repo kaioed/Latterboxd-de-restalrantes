@@ -104,13 +104,22 @@ public class AuthController {
         request.changeSessionId();
         sessao.entrar(resposta);
         redirect.addFlashAttribute("aviso", "Olá, " + resposta.usuario().nome() + "!");
-        String destino = destinoSeguro(voltar);
+        String destino = paginaInicial(sessao, destinoSeguro(voltar));
         if (resposta.localizacao() == null) {
             // Ainda não sabemos onde a pessoa está: pergunta antes de abrir o app
             return "redirect:" + UriComponentsBuilder.fromPath("/localizacao")
                     .queryParam("depois", destino).encode().toUriString();
         }
         return "redirect:" + destino;
+    }
+
+    /**
+     * "/" vira direto a tela inicial (Minha lista; para o admin, o Explorar). Assim não passamos
+     * por um redirect a mais, que gastaria o aviso "Olá, ..." antes de ele aparecer.
+     */
+    static String paginaInicial(Sessao sessao, String destino) {
+        if (!"/".equals(destino)) return destino;
+        return sessao.isAdmin() ? "/explorar" : "/lista";
     }
 
     /** Só aceita voltar para uma página deste site (nunca para "//outro-site.com"). */

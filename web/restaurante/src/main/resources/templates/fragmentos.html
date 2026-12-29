@@ -62,10 +62,9 @@
   <nav id="menu" aria-label="Menu principal">
     <!-- Deslogado só vê Entrar e Criar conta: o resto do site exige login -->
     <th:block th:if="${eu}">
-      <a th:href="@{/}" th:aria-current="${caminho == '/'} ? 'page'">Explorar</a>
-      <a th:href="@{/mapa}" th:aria-current="${caminho == '/mapa'} ? 'page'">Mapa</a>
+      <a th:unless="${@sessao.admin}" th:href="@{/lista}" th:aria-current="${caminho == '/lista'} ? 'page'">Minha lista</a>
+      <a th:href="@{/explorar}" th:aria-current="${caminho == '/explorar'} ? 'page'">Explorar</a>
       <a th:href="@{/usuarios}" th:aria-current="${caminho == '/usuarios'} ? 'page'">Pessoas</a>
-      <a th:href="@{/lista}" th:aria-current="${caminho == '/lista'} ? 'page'">Minha lista</a>
       <a th:href="@{/feed}" th:aria-current="${caminho == '/feed'} ? 'page'">Feed</a>
       <!-- Cidade atual: clicar leva para trocar -->
       <a class="cidade-atual" th:href="@{/localizacao(depois=${caminho})}"

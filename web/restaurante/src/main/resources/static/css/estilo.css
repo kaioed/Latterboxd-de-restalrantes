@@ -378,21 +378,55 @@ body.tela-login main { flex: 1; width: 100%; display: flex; align-items: center;
 .leaflet-bar a { background: var(--superficie); color: var(--texto); border-color: var(--borda); }
 .leaflet-control-attribution { background: rgb(0 0 0 / 0.6) !important; color: var(--discreto); }
 
-/* ---------- Página do mapa (/mapa) ---------- */
+/* ---------- Explorar: mapa em tela cheia + gaveta com a lista ---------- */
 body.tela-cheia { display: flex; flex-direction: column; height: 100dvh; }
 .pagina-mapa {
   flex: 1; min-height: 0;          /* ocupa o que sobra abaixo do menu */
   width: 100%; max-width: none; margin: 0; padding: 0;  /* sem isso o flex encolhe o main e o mapa some */
-  display: grid; grid-template-rows: 50% 50%;
+  position: relative;              /* o botão e a gaveta ficam por cima do mapa */
 }
+.pagina-mapa .mapa-cheio { position: absolute; inset: 0; height: 100%; border: 0; border-radius: 0; }
+
+/* Botão "Lista de restaurantes", no canto de cima do mapa (acima dos controles do Leaflet) */
+.abrir-painel {
+  position: absolute; top: 1rem; left: 1rem; z-index: 1000;
+  display: inline-flex; align-items: center; gap: 0.5rem;
+  box-shadow: var(--sombra-alta);
+}
+.abrir-painel-contagem {
+  min-width: 1.6rem; padding: 0.05rem 0.45rem; border-radius: 999px;
+  background: rgb(0 0 0 / 0.28); font-size: 0.8rem; font-weight: 600; text-align: center;
+}
+.pagina-mapa.painel-aberto .abrir-painel { opacity: 0; pointer-events: none; }
+
+/* A gaveta: fica fora da tela (à esquerda) e desliza para dentro quando aberta */
 .painel-mapa {
-  order: 2; display: flex; flex-direction: column; gap: 0.7rem; min-height: 0;
-  padding: 1.1rem; background: var(--superficie); overflow-y: auto;
+  position: absolute; top: 0; bottom: 0; left: 0; z-index: 1100;
+  width: min(400px, 100%);
+  display: flex; flex-direction: column; gap: 0.7rem; min-height: 0;
+  padding: 1.1rem; overflow-y: auto;
+  background: rgb(24 24 27 / 0.96); backdrop-filter: blur(10px);
+  border-right: 1px solid var(--borda); box-shadow: var(--sombra-alta);
+  transform: translateX(-102%); visibility: hidden;
+  transition: transform 260ms ease, visibility 0s linear 260ms;
 }
-.pagina-mapa .mapa-cheio { order: 1; height: 100%; border: 0; border-radius: 0; }
+.pagina-mapa.painel-aberto .painel-mapa {
+  transform: none; visibility: visible;
+  transition: transform 260ms ease, visibility 0s;
+}
+.painel-mapa > * { flex-shrink: 0; } /* com muitos itens, o flex espremia as abas até sumirem */
+.painel-topo { display: flex; align-items: center; justify-content: space-between; }
+.painel-topo h1 { margin: 0; font-size: 1.4rem; }
+.fechar-painel {
+  width: 2.2rem; height: 2.2rem; border-radius: 50%; cursor: pointer;
+  font-size: 1.5rem; line-height: 1; color: var(--texto);
+  background: var(--superficie-2); border: 1px solid var(--borda);
+  transition: border-color var(--transicao), transform var(--transicao);
+}
+.fechar-painel:hover { border-color: var(--primaria-borda); }
+.fechar-painel:active { transform: scale(0.92); }
 .filtros-mapa { display: flex; gap: 0.5rem; }
 .filtros-mapa select { flex: 1; min-width: 0; }
-.painel-mapa > * { flex-shrink: 0; } /* com muitos itens, o flex espremia as abas até sumirem */
 .contagem { margin: 0; }
 .lista-mapa { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
 .lista-mapa li[hidden] { display: none; }
@@ -405,11 +439,6 @@ body.tela-cheia { display: flex; flex-direction: column; height: 100dvh; }
 }
 .item-mapa:hover { border-color: var(--primaria-borda); transform: translateX(2px); }
 .lista-mapa li.selecionado .item-mapa { border-color: var(--primaria); box-shadow: inset 3px 0 0 var(--primaria); background: rgb(230 46 45 / 0.05); }
-@media (min-width: 900px) {
-  .pagina-mapa { grid-template-rows: none; grid-template-columns: 390px 1fr; }
-  .painel-mapa { order: 0; border-right: 1px solid var(--borda); }
-  .pagina-mapa .mapa-cheio { order: 0; }
-}
 
 /* ---------- Painel do admin ---------- */
 .tabela-rolavel { overflow-x: auto; }
@@ -616,6 +645,19 @@ button[disabled] { opacity: 0.7; cursor: progress; }
 [data-parcial].trocado .grade > *, [data-parcial].trocado .grade-poster > *, [data-parcial].trocado .vazio {
   animation: trocar 220ms ease-out both;
 }
+/* Minha lista vazia: convite para o Explorar */
+.convite-explorar {
+  display: flex; align-items: center; gap: 1rem; margin-top: 1.5rem; padding: 1.25rem 1.5rem;
+  background: var(--superficie); border: 1px solid var(--primaria-borda); border-radius: var(--raio-grande);
+  color: var(--texto); text-decoration: none; transition: background var(--transicao), border-color var(--transicao);
+}
+.convite-explorar:hover, .convite-explorar:focus-visible { background: var(--primaria-suave); border-color: var(--primaria); }
+.convite-explorar strong { display: block; font-family: var(--fonte-titulo); font-size: 1.15rem; }
+.convite-texto { display: block; color: var(--discreto); margin-top: .25rem; }
+.convite-icone { font-size: 1.75rem; }
+.convite-seta { margin-left: auto; font-size: 1.5rem; color: var(--primaria-clara); }
+
 @media (prefers-reduced-motion: reduce) {
+  .painel-mapa { transition: none; }
   [data-parcial].trocado .grade > *, [data-parcial].trocado .grade-poster > *, [data-parcial].trocado .vazio { animation: none; }
 }

@@ -80,7 +80,7 @@ public class LocalizacaoController {
         redirect.addFlashAttribute("aviso", local.importando()
                 ? "Você está em " + local.cidade() + ". Estamos buscando restaurantes da sua região: eles aparecem em alguns minutos."
                 : "Você está em " + local.cidade() + ".");
-        return "redirect:" + AuthController.destinoSeguro(depois);
+        return "redirect:" + AuthController.paginaInicial(sessao, AuthController.destinoSeguro(depois));
     }
 
     private String erro(String mensagem, String depois, String cidade, String uf, Model model) {
