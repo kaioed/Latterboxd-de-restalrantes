@@ -673,6 +673,44 @@ body.tela-login main { flex: 1; width: 100%; display: flex; align-items: center;
 .avatar-link { flex: none; align-self: flex-start; }
 @media (prefers-reduced-motion: reduce) { .barra { animation: none; } }
 
+/* ---------- Curtidas e comentários ---------- */
+.interacao { margin-top: 0.55rem; }
+.acoes-avaliacao { display: flex; gap: 0.35rem; margin-left: -0.5rem; }
+.acao {
+  display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.35rem 0.6rem; border-radius: 999px;
+  border: 0; background: transparent; color: var(--discreto); font: inherit; font-size: 0.88rem; cursor: pointer;
+  text-decoration: none; transition: color 160ms, background-color 160ms;
+}
+.acao:hover, .acao:focus-visible { color: var(--texto); background: var(--superficie-2); }
+.acao svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linejoin: round; transition: transform 260ms var(--mola), fill 160ms; }
+.acao:active svg { transform: scale(0.85); }
+.acao .contador { font-variant-numeric: tabular-nums; min-width: 1ch; }
+.acao.curtir.ativo { color: var(--primaria-clara); }
+.acao.curtir.ativo svg { fill: var(--primaria); stroke: var(--primaria); }
+.acao.curtir.pulsar svg { animation: pulsar-coracao 450ms var(--mola); }
+@keyframes pulsar-coracao { 0% { transform: scale(1); } 35% { transform: scale(1.35); } 100% { transform: scale(1); } }
+.acao.comentar.ativo { color: var(--texto); background: var(--superficie-2); }
+.conversa-caixa { margin-top: 0.5rem; padding-top: 0.75rem; border-top: 1px solid var(--borda); animation: surgir 220ms var(--transicao) both; }
+.conversa-caixa[hidden] { display: none; }
+.lista-comentarios { list-style: none; padding: 0; margin: 0 0 0.75rem; display: grid; gap: 0.7rem; }
+.comentario-item { display: flex; gap: 0.6rem; align-items: flex-start; }
+.comentario-item.novo { animation: surgir 300ms var(--mola) both; }
+.comentario-item .avatar.mini { width: 30px; height: 30px; margin-top: 0.1rem; }
+.comentario-corpo { flex: 1; min-width: 0; background: var(--superficie-2); border-radius: 4px var(--raio) var(--raio) var(--raio); padding: 0.45rem 0.75rem; }
+.comentario-topo { display: flex; align-items: baseline; gap: 0.5rem; margin: 0; font-size: 0.88rem; }
+.comentario-topo time { font-size: 0.78rem; }
+.comentario-texto { margin: 0.15rem 0 0; white-space: pre-line; overflow-wrap: anywhere; font-size: 0.94rem; }
+.apagar-comentario button { font-size: 0.78rem; color: var(--discreto); margin-top: 0.4rem; }
+.apagar-comentario button:hover { color: var(--perigo); }
+.sem-comentarios { margin: 0 0 0.6rem; font-size: 0.9rem; }
+.form-comentario { display: flex; gap: 0.5rem; align-items: flex-end; }
+.form-comentario .botao { flex: none; }
+.form-comentario textarea { flex: 1; min-width: 0; width: auto; min-height: 40px; resize: none; padding: 0.55rem 0.8rem; border-radius: 20px; line-height: 1.4; }
+.carregando-conversa { font-size: 0.88rem; margin: 0; }
+.conversa-pagina { margin-top: 1rem; }
+.conversa-pagina h2 { margin-top: 0; }
+@media (prefers-reduced-motion: reduce) { .acao.curtir.pulsar svg, .comentario-item.novo { animation: none; } }
+
 /* ---------- Fotos da avaliação ---------- */
 /* Galeria: 1 foto larga; 2 lado a lado; 3 = uma grande e duas menores; 4 = grade 2x2 */
 .galeria-fotos {

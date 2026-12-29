@@ -2,6 +2,7 @@ package app.lista.restaurantes.service;
 
 import app.lista.restaurantes.dto.AvaliacoesRestauranteResponse;
 import app.lista.restaurantes.dto.FeedItemResponse;
+import app.lista.restaurantes.dto.InteracaoResponse;
 import app.lista.restaurantes.dto.PaginaResponse;
 import app.lista.restaurantes.dto.ResumoNotasResponse;
 import app.lista.restaurantes.entity.ListaItem;
@@ -33,6 +34,7 @@ public class AvaliacoesRestauranteService {
     private final ListaItemRepository lista;
     private final RestauranteRepository restaurantes;
     private final FotoAvaliacaoService fotoService;
+    private final InteracaoService interacaoService;
 
     /** euId: quem está vendo (null sem login). */
     @Transactional(readOnly = true)
@@ -48,15 +50,18 @@ public class AvaliacoesRestauranteService {
         List<ListaItem> amigos = euId != null && p == 0 ? lista.buscarDosAmigos(restauranteId, eu) : List.of();
         Slice<ListaItem> outras = lista.buscarDosOutros(restauranteId, eu, PageRequest.of(p, t));
 
-        // As fotos das duas listas num SELECT só
-        Map<Long, List<String>> fotos = fotoService.urls(
-                Stream.concat(amigos.stream(), outras.getContent().stream()).map(ListaItem::getId).toList());
+        // As fotos, curtidas e comentários das duas listas de uma vez
+        List<Long> ids = Stream.concat(amigos.stream(), outras.getContent().stream()).map(ListaItem::getId).toList();
+        Map<Long, List<String>> fotos = fotoService.urls(ids);
+        Map<Long, InteracaoResponse> interacoes = interacaoService.resumo(ids, euId);
 
         return new AvaliacoesRestauranteResponse(
                 resumo(restauranteId),
-                amigos.stream().map(i -> FeedItemResponse.de(i, fotos.get(i.getId()))).toList(),
+                amigos.stream().map(i -> FeedItemResponse.de(i, fotos.get(i.getId()), interacoes.get(i.getId()))).toList(),
                 new PaginaResponse<>(
-                        outras.getContent().stream().map(i -> FeedItemResponse.de(i, fotos.get(i.getId()))).toList(),
+                        outras.getContent().stream()
+                                .map(i -> FeedItemResponse.de(i, fotos.get(i.getId()), interacoes.get(i.getId())))
+                                .toList(),
                         p, t, outras.hasNext()));
     }
 

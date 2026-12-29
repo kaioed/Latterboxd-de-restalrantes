@@ -13,6 +13,8 @@ import org.springframework.web.util.UriBuilder;
 import web.restaurante.dto.AmigoResponse;
 import web.restaurante.dto.ErroResponse;
 import web.restaurante.dto.AvaliacoesRestaurante;
+import web.restaurante.dto.ComentarioResponse;
+import web.restaurante.dto.InteracaoResponse;
 import web.restaurante.dto.FeedItemResponse;
 import web.restaurante.dto.ListaItemAtualizacaoRequest;
 import web.restaurante.dto.Localizacao;
@@ -157,6 +159,31 @@ public class ApiClient {
 
     public void removerItem(Long itemId) {
         enviar(api.delete().uri("/me/lista/{id}", itemId), null);
+    }
+
+    // ---------- Curtidas e comentários ----------
+
+    /** Uma avaliação ("Já fui") sozinha, com fotos, curtidas e comentários. 404 se não existe ou é "Quero ir". */
+    public FeedItemResponse avaliacao(Long itemId) {
+        return enviar(api.get().uri("/avaliacoes/{id}", itemId), new ParameterizedTypeReference<>() {});
+    }
+
+    public InteracaoResponse curtir(Long itemId, boolean curtir) {
+        var pedido = curtir ? api.put() : api.delete();
+        return enviar(pedido.uri("/avaliacoes/{id}/curtida", itemId), new ParameterizedTypeReference<>() {});
+    }
+
+    public List<ComentarioResponse> comentarios(Long itemId) {
+        return enviar(api.get().uri("/avaliacoes/{id}/comentarios", itemId), new ParameterizedTypeReference<>() {});
+    }
+
+    public void comentar(Long itemId, String texto) {
+        enviar(api.post().uri("/avaliacoes/{id}/comentarios", itemId).contentType(MediaType.APPLICATION_JSON)
+                .body(java.util.Map.of("texto", texto)), null);
+    }
+
+    public void apagarComentario(Long itemId, Long comentarioId) {
+        enviar(api.delete().uri("/avaliacoes/{id}/comentarios/{comentarioId}", itemId, comentarioId), null);
     }
 
     // ---------- Fotos da avaliação ----------

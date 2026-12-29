@@ -61,6 +61,9 @@
           </p>
           <p th:if="${item.comentario}" class="comentario" th:text="${item.comentario}">Comentário</p>
           <div th:replace="~{fragmentos :: galeriaFotos(${item.fotos}, ${r.nome})}"></div>
+          <th:block th:if="${minhaAvaliacao != null}">
+            <div th:replace="~{fragmentos :: acoesAvaliacao(${minhaAvaliacao})}"></div>
+          </th:block>
           <div class="botoes">
             <a class="botao" th:href="@{/restaurantes/{id}(id=${r.id},editar=true)}">Editar</a>
             <form method="post" th:action="@{/lista/{itemId}/remover(itemId=${item.id})}"

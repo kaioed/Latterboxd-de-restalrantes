@@ -1172,3 +1172,148 @@ document.querySelectorAll('[data-fotos]').forEach((campo) => {
     inicioX = null;
   });
 })();
+
+// ---------- Curtidas e comentários ----------
+// Os formulários funcionam sem JavaScript (recarregando a página). Aqui eles viram pedidos em
+// segundo plano com o cabeçalho X-Parcial: o servidor responde só com o pedaço que muda.
+// O "true" no fim (fase de captura) faz estes handlers rodarem antes dos outros "submit" da página
+// (a troca de página e o data-confirmar), e o stopPropagation impede que eles rodem.
+(() => {
+  const PARCIAL = { 'X-Parcial': '1' };
+  const pedir = (url, opcoes = {}) => fetch(url, { ...opcoes, headers: { ...PARCIAL, ...opcoes.headers } })
+    .then((r) => { if (!r.ok) throw new Error(r.status); return r; });
+  const avisar = (texto) => {
+    const caixa = document.getElementById('avisos');
+    if (!caixa) return;
+    const aviso = document.createElement('div');
+    aviso.className = 'aviso';
+    aviso.textContent = texto;
+    caixa.append(aviso);
+    setTimeout(() => aviso.remove(), 4000);
+  };
+
+  // Curtir: o coração muda na hora (antes da resposta) e volta se der erro
+  const mostrarCurtida = (form, curti, total) => {
+    const botao = form.querySelector('.curtir');
+    botao.classList.toggle('ativo', curti);
+    botao.setAttribute('aria-pressed', String(curti));
+    botao.setAttribute('aria-label', curti ? 'Descurtir' : 'Curtir');
+    botao.querySelector('.contador').textContent = total;
+    form.elements.curtir.value = String(!curti);
+  };
+
+  document.addEventListener('submit', async (e) => {
+    const form = e.target;
+    if (!form.matches('form[data-curtir]')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const contador = form.querySelector('.contador');
+    const antes = { curti: form.elements.curtir.value === 'false', total: Number(contador.textContent) };
+    const curtir = !antes.curti;
+    const dados = new FormData(form); // antes de mostrarCurtida, que já troca o campo para o próximo clique
+    mostrarCurtida(form, curtir, antes.total + (curtir ? 1 : -1));
+    const botao = form.querySelector('.curtir');
+    if (curtir) {
+      botao.classList.remove('pulsar');
+      void botao.offsetWidth;
+      botao.classList.add('pulsar');
+    }
+    try {
+      const r = await pedir(form.action, { method: 'POST', body: dados });
+      const resposta = await r.json();
+      mostrarCurtida(form, resposta.euCurti, resposta.curtidas);
+    } catch {
+      mostrarCurtida(form, antes.curti, antes.total);
+      avisar('Não deu para curtir agora. Tente de novo.');
+    }
+  }, true);
+
+  // Comentários: o link abre (e fecha) a conversa embaixo do cartão, buscando-a na primeira vez
+  const atualizarContador = (interacao) => {
+    const conversa = interacao.querySelector('.conversa');
+    const link = interacao.querySelector('[data-abrir-conversa]');
+    if (!conversa || !link) return;
+    const total = conversa.dataset.total;
+    link.querySelector('.contador').textContent = total;
+    link.setAttribute('aria-label', `Comentários (${total})`);
+  };
+
+  document.addEventListener('click', async (e) => {
+    const link = e.target.closest('[data-abrir-conversa]');
+    if (!link || e.button !== 0 || e.metaKey || e.ctrlKey) return;
+    // Na página da avaliação a conversa já está aberta: o link (#comentarios) só desce até ela
+    if (document.querySelector('.conversa-pagina')) return;
+    e.preventDefault();
+    const interacao = link.closest('[data-interacao]');
+    const caixa = interacao.querySelector('[data-conversa]');
+    const abrir = caixa.hidden;
+    link.setAttribute('aria-expanded', String(abrir));
+    link.classList.toggle('ativo', abrir);
+    if (!abrir) {
+      caixa.hidden = true;
+      return;
+    }
+    caixa.hidden = false;
+    if (!caixa.dataset.carregado) {
+      caixa.innerHTML = '<p class="discreto carregando-conversa">Carregando comentários…</p>';
+      try {
+        const r = await pedir(link.dataset.url);
+        caixa.innerHTML = await r.text();
+        caixa.dataset.carregado = '1';
+        atualizarContador(interacao);
+      } catch {
+        caixa.innerHTML = '<p class="erro-campo">Não deu para carregar os comentários.</p>';
+        return;
+      }
+    }
+    caixa.querySelector('textarea')?.focus({ preventScroll: true });
+  }, true); // captura: antes do código da troca de página, que veria um link e mostraria a barra
+
+  // Comentar e apagar: a resposta é a conversa inteira de novo, já atualizada
+  document.addEventListener('submit', async (e) => {
+    const form = e.target;
+    if (!form.matches('form[data-comentar], form[data-apagar-comentario]')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (form.matches('[data-apagar-comentario]') && !confirm('Apagar este comentário?')) return;
+    if (form.matches('[data-comentar]') && !form.elements.texto.value.trim()) {
+      form.elements.texto.focus();
+      return;
+    }
+    const conversa = form.closest('.conversa');
+    const lugar = conversa.parentElement;
+    const botao = form.querySelector('button');
+    botao.disabled = true;
+    try {
+      const r = await pedir(form.action, { method: 'POST', body: new FormData(form) });
+      conversa.outerHTML = await r.text();
+      const interacao = lugar.closest('[data-interacao]');
+      const nova = lugar.querySelector('.conversa');
+      if (interacao) {
+        atualizarContador(interacao);
+      } else if (nova) {
+        // Página da avaliação: a conversa fica fora do cartão, então atualiza o contador do cartão
+        document.querySelectorAll('[data-abrir-conversa] .contador').forEach((c) => { c.textContent = nova.dataset.total; });
+      }
+      nova?.querySelector('.comentario-item:last-child')?.classList.add('novo');
+      if (form.matches('[data-comentar]')) nova?.querySelector('textarea')?.focus({ preventScroll: true });
+    } catch {
+      botao.disabled = false;
+      avisar('Não deu para enviar agora. Tente de novo.');
+    }
+  }, true);
+
+  // Enter envia; Shift+Enter quebra a linha. A caixa cresce conforme o texto.
+  document.addEventListener('keydown', (e) => {
+    const campo = e.target;
+    if (!campo.matches?.('.form-comentario textarea') || e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
+    e.preventDefault();
+    campo.form.requestSubmit();
+  });
+  document.addEventListener('input', (e) => {
+    const campo = e.target;
+    if (!campo.matches?.('.form-comentario textarea')) return;
+    campo.style.height = 'auto';
+    campo.style.height = `${Math.min(campo.scrollHeight, 160)}px`;
+  });
+})();

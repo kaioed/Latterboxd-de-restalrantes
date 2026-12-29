@@ -99,4 +99,8 @@ public interface ListaItemRepository extends JpaRepository<ListaItem, Long> {
             """)
     Slice<ListaItem> buscarDosOutros(@Param("restauranteId") Long restauranteId, @Param("euId") Long euId,
                                      Pageable pagina);
+
+    /** Um item com o dono e o restaurante já carregados (para a página da avaliação). */
+    @EntityGraph(attributePaths = {"usuario", "restaurante"})
+    Optional<ListaItem> findComUsuarioById(Long id);
 }

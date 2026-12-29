@@ -32,7 +32,7 @@ class AvaliacoesRestauranteServiceTest {
     @Test
     void restauranteQueNaoExiste() {
         var service = new AvaliacoesRestauranteService(mock(ListaItemRepository.class),
-                mock(RestauranteRepository.class), mock(FotoAvaliacaoService.class));
+                mock(RestauranteRepository.class), mock(FotoAvaliacaoService.class), mock(InteracaoService.class));
         assertThatThrownBy(() -> service.buscar(99L, null, 0, 10)).isInstanceOf(RecursoNaoEncontradoException.class);
     }
 }

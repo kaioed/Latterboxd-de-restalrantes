@@ -137,6 +137,9 @@ public class RestauranteController {
                                int pagina) {
         model.addAttribute("r", r);
         model.addAttribute("avaliacoes", api.avaliacoesDoRestaurante(r.id(), Math.max(pagina, 0), AVALIACOES_POR_PAGINA));
+        // A minha avaliação com as curtidas e comentários que ela recebeu ("Quero ir" não tem)
+        model.addAttribute("minhaAvaliacao", item != null && item.status() == StatusLista.JA_FUI
+                ? api.avaliacao(item.id()) : null);
         model.addAttribute("item", item);
         model.addAttribute("podeEditar", podeEditar(r));
         model.addAttribute("mostrarFormulario", mostrarFormulario);

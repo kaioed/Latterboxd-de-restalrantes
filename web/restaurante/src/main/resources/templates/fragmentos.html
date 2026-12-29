@@ -178,8 +178,69 @@
       <th:block th:if="${comRestaurante}"><span th:replace="~{fragmentos :: iconeTipo(${r.tipoComida}, 'mini')}"></span></th:block>
       <th:block th:text="${(comRestaurante ? r.tipoComida.rotulo + ' · ' : '') + @datas.formatar(a.atualizadoEm ?: a.criadoEm)}"></th:block>
     </small>
+    <div th:replace="~{fragmentos :: acoesAvaliacao(${f})}"></div>
   </div>
 </article>
+
+<!--
+  Curtir e comentar. Os dois funcionam sem JavaScript (o formulário curte e volta para a mesma página;
+  o link abre a página da avaliação). Com JavaScript, o app.js curte sem recarregar e abre a conversa
+  embaixo do cartão.
+-->
+<div th:fragment="acoesAvaliacao(f)" class="interacao" th:with="it=${f.interacao}, a=${f.avaliacao}" data-interacao>
+  <div class="acoes-avaliacao">
+    <form method="post" th:action="@{/avaliacoes/{id}/curtir(id=${a.id})}" data-curtir>
+      <input type="hidden" name="curtir" th:value="${!it.euCurti}">
+      <input type="hidden" name="depois" th:value="${caminho}">
+      <button type="submit" class="acao curtir" th:classappend="${it.euCurti} ? 'ativo'"
+              th:aria-pressed="${it.euCurti}" th:aria-label="${it.euCurti} ? 'Descurtir' : 'Curtir'">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/></svg>
+        <span class="contador" th:text="${it.curtidas}">0</span>
+      </button>
+    </form>
+    <a class="acao comentar" th:href="@{/avaliacoes/{id}(id=${a.id})} + '#comentarios'"
+       th:data-url="@{/avaliacoes/{id}/comentarios(id=${a.id})}" data-abrir-conversa aria-expanded="false"
+       th:aria-label="|Comentários (${it.comentarios})|">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a7.5 7.5 0 0 1-11 6.6L4.5 20l1.3-4.1A7.5 7.5 0 1 1 20 12z"/></svg>
+      <span class="contador" th:text="${it.comentarios}">0</span>
+    </a>
+  </div>
+  <div class="conversa-caixa" data-conversa hidden></div>
+</div>
+
+<!--
+  A conversa de uma avaliação: os comentários e a caixa para escrever.
+  O app.js troca este pedaço inteiro depois de comentar ou apagar (data-total atualiza o contador).
+-->
+<div th:fragment="conversa" class="conversa" th:data-total="${#lists.size(comentarios)}">
+  <ul class="lista-comentarios" th:unless="${#lists.isEmpty(comentarios)}">
+    <li th:each="c : ${comentarios}" class="comentario-item">
+      <a th:href="@{/usuarios/{id}(id=${c.usuario.id})}" tabindex="-1" aria-hidden="true">
+        <th:block th:replace="~{fragmentos :: avatar(${c.usuario}, 'mini')}"></th:block>
+      </a>
+      <div class="comentario-corpo">
+        <p class="comentario-topo">
+          <a th:href="@{/usuarios/{id}(id=${c.usuario.id})}"><strong th:text="${c.usuario.nome}">Fulano</strong></a>
+          <time class="discreto" th:datetime="${c.criadoEm}" th:title="${@datas.formatar(c.criadoEm)}"
+                th:text="${@datas.relativo(c.criadoEm)}">há 5 min</time>
+        </p>
+        <p class="comentario-texto" th:text="${c.texto}">Comentário</p>
+      </div>
+      <form th:if="${c.podeApagar}" method="post" class="apagar-comentario" data-apagar-comentario
+            th:action="@{/avaliacoes/{id}/comentarios/{cid}/apagar(id=${itemId},cid=${c.id})}">
+        <button type="submit" class="link" aria-label="Apagar comentário">Apagar</button>
+      </form>
+    </li>
+  </ul>
+  <p th:if="${#lists.isEmpty(comentarios)}" class="discreto sem-comentarios">Nenhum comentário ainda. Comece a conversa!</p>
+  <form method="post" class="form-comentario" data-comentar th:action="@{/avaliacoes/{id}/comentarios(id=${itemId})}">
+    <label class="sr-only" th:for="|texto-${itemId}|">Escreva um comentário</label>
+    <textarea th:id="|texto-${itemId}|" name="texto" rows="1" maxlength="500" required
+              placeholder="Comente…"></textarea>
+    <button type="submit" class="botao pequeno">Enviar</button>
+  </form>
+  <small th:if="${erroComentario}" class="erro-campo" role="alert" th:text="${erroComentario}"></small>
+</div>
 
 <span th:fragment="estrelas(nota)" class="estrelas" th:aria-label="|Nota ${nota} de 5|"
       th:text="${#strings.repeat('★', nota) + #strings.repeat('☆', 5 - nota)}">★★★☆☆</span>

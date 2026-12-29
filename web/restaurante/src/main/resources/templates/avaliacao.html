@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmentos :: head(|${f.usuario.nome} em ${f.avaliacao.restaurante.nome}|)}"></head>
+<body>
+<header th:replace="~{fragmentos :: topo}"></header>
+
+<!-- Uma avaliação sozinha, com a conversa aberta (é para onde o "comentários" leva sem JavaScript) -->
+<main class="pagina-feed">
+  <a class="voltar" th:href="@{/restaurantes/{id}(id=${f.avaliacao.restaurante.id})}"
+     th:text="|← ${f.avaliacao.restaurante.nome}|">← Restaurante</a>
+  <div class="feed">
+    <article th:replace="~{fragmentos :: cartaoAvaliacao(${f}, true)}"></article>
+  </div>
+  <section id="comentarios" class="painel conversa-pagina" aria-label="Comentários">
+    <h2>Comentários</h2>
+    <div th:replace="~{fragmentos :: conversa}"></div>
+  </section>
+</main>
+
+<div th:replace="~{fragmentos :: avisos}"></div>
+<th:block th:replace="~{fragmentos :: scripts}"></th:block>
+</body>
+</html>

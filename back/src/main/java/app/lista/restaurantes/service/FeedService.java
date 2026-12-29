@@ -1,6 +1,7 @@
 package app.lista.restaurantes.service;
 
 import app.lista.restaurantes.dto.FeedItemResponse;
+import app.lista.restaurantes.dto.InteracaoResponse;
 import app.lista.restaurantes.dto.PaginaResponse;
 import app.lista.restaurantes.entity.ListaItem;
 import app.lista.restaurantes.repository.ListaItemRepository;
@@ -21,6 +22,7 @@ public class FeedService {
 
     private final ListaItemRepository listaRepository;
     private final FotoAvaliacaoService fotoService;
+    private final InteracaoService interacaoService;
 
     @Transactional(readOnly = true)
     public PaginaResponse<FeedItemResponse> feed(Long usuarioId, int pagina, int tamanho) {
@@ -29,9 +31,13 @@ public class FeedService {
         int t = Math.min(Math.max(tamanho, 1), TAMANHO_MAXIMO);
 
         Slice<ListaItem> fatia = listaRepository.buscarFeed(usuarioId, PageRequest.of(p, t));
-        Map<Long, List<String>> fotos = fotoService.urls(fatia.getContent().stream().map(ListaItem::getId).toList());
+        List<Long> ids = fatia.getContent().stream().map(ListaItem::getId).toList();
+        Map<Long, List<String>> fotos = fotoService.urls(ids);
+        Map<Long, InteracaoResponse> interacoes = interacaoService.resumo(ids, usuarioId);
         return new PaginaResponse<>(
-                fatia.getContent().stream().map(i -> FeedItemResponse.de(i, fotos.get(i.getId()))).toList(),
+                fatia.getContent().stream()
+                        .map(i -> FeedItemResponse.de(i, fotos.get(i.getId()), interacoes.get(i.getId())))
+                        .toList(),
                 p, t, fatia.hasNext());
     }
 }
