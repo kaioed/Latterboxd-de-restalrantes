@@ -409,6 +409,9 @@ a.poster:hover .poster-capa .icone-tipo { transform: scale(1.06) rotate(-2deg); 
 .detalhe { display: grid; gap: 1.5rem; }
 .detalhe .mapa-pequeno { height: 280px; }
 .links { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
+.botao-rota { display: inline-flex; align-items: center; gap: 0.45rem; }
+.botao-rota svg { width: 17px; height: 17px; fill: none; stroke: var(--primaria-clara); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform 300ms var(--mola); }
+.botao-rota:hover svg { transform: translateY(-3px); }
 .painel {
   background: var(--superficie);
   border: 1px solid var(--borda); border-radius: var(--raio-grande);

@@ -19,8 +19,12 @@
       <p class="links">
         <a th:if="${r.instagramUrl}" th:href="${r.instagramUrl}" target="_blank" rel="noopener"
            th:text="'@' + ${r.instagram}">@perfil</a>
-        <a th:href="|https://www.google.com/maps/dir/?api=1&destination=${r.latitude},${r.longitude}|"
-           target="_blank" rel="noopener">Como chegar</a>
+        <!-- Abre a rota no Google Maps (em outra aba) -->
+        <a class="botao secundario botao-rota" th:href="|https://www.google.com/maps/dir/?api=1&destination=${r.latitude},${r.longitude}|"
+           target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></svg>
+          Como chegar
+        </a>
         <a th:if="${podeEditar}" class="botao secundario" th:href="@{/restaurantes/{id}/editar(id=${r.id})}">Editar</a>
       </p>
       <!-- Só o admin vê. Excluir apaga também o restaurante das listas de todo mundo. -->
@@ -28,13 +32,6 @@
             th:data-confirmar="|Excluir &quot;${r.nome}&quot;? Ele some das listas de todos os usuários.|">
         <button type="submit" class="botao perigo">Excluir restaurante</button>
       </form>
-      <p class="discreto" th:unless="${r.importado}">
-        Cadastrado
-        <th:block th:if="${r.criadoPor}">por
-          <a th:href="@{/usuarios/{id}(id=${r.criadoPor.id})}" th:text="${r.criadoPor.nome}">Fulano</a>
-        </th:block>
-        em <span th:text="${@datas.formatar(r.criadoEm)}">01/01/2026</span>
-      </p>
 
       <!-- "Minha lista" (Já fui / Quero ir / nota) é para usuários; o admin só cadastra e cuida dos restaurantes -->
       <section class="painel" th:unless="${@sessao.admin}">
