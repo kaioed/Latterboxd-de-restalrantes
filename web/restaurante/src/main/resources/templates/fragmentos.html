@@ -154,6 +154,33 @@
   </a>
 </div>
 
+<!--
+  Uma avaliação: foto e nome de quem avaliou, estrelas, comentário, fotos e data.
+  comRestaurante: true no feed ("Fulano foi em Restaurante"); false na página do próprio restaurante.
+-->
+<article th:fragment="cartaoAvaliacao(f, comRestaurante)" class="cartao item-feed"
+         th:with="r=${f.avaliacao.restaurante}, a=${f.avaliacao}">
+  <a th:href="@{/usuarios/{id}(id=${f.usuario.id})}" class="avatar-link" tabindex="-1" aria-hidden="true">
+    <th:block th:replace="~{fragmentos :: avatar(${f.usuario}, '')}"></th:block>
+  </a>
+  <div class="corpo-feed">
+    <p>
+      <a th:href="@{/usuarios/{id}(id=${f.usuario.id})}"><strong th:text="${f.usuario.nome}">Fulano</strong></a>
+      <th:block th:if="${comRestaurante}">
+        <span th:text="${a.status.name() == 'JA_FUI'} ? 'foi em' : 'quer ir em'">foi em</span>
+        <a th:href="@{/restaurantes/{id}(id=${r.id})}"><strong th:text="${r.nome}">Restaurante</strong></a>
+      </th:block>
+    </p>
+    <th:block th:if="${a.nota}"><span th:replace="~{fragmentos :: estrelas(${a.nota})}"></span></th:block>
+    <p th:if="${a.comentario}" class="comentario" th:text="${a.comentario}">Comentário</p>
+    <div th:replace="~{fragmentos :: galeriaFotos(${a.fotos}, ${r.nome})}"></div>
+    <small class="discreto linha-tipo">
+      <th:block th:if="${comRestaurante}"><span th:replace="~{fragmentos :: iconeTipo(${r.tipoComida}, 'mini')}"></span></th:block>
+      <th:block th:text="${(comRestaurante ? r.tipoComida.rotulo + ' · ' : '') + @datas.formatar(a.atualizadoEm ?: a.criadoEm)}"></th:block>
+    </small>
+  </div>
+</article>
+
 <span th:fragment="estrelas(nota)" class="estrelas" th:aria-label="|Nota ${nota} de 5|"
       th:text="${#strings.repeat('★', nota) + #strings.repeat('☆', 5 - nota)}">★★★☆☆</span>
 

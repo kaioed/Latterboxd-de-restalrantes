@@ -12,6 +12,7 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.util.UriBuilder;
 import web.restaurante.dto.AmigoResponse;
 import web.restaurante.dto.ErroResponse;
+import web.restaurante.dto.AvaliacoesRestaurante;
 import web.restaurante.dto.FeedItemResponse;
 import web.restaurante.dto.ListaItemAtualizacaoRequest;
 import web.restaurante.dto.Localizacao;
@@ -178,6 +179,13 @@ public class ApiClient {
     }
 
     // ---------- Pessoas e feed ----------
+
+    /** Nota média e avaliações de um restaurante (com login, as dos amigos vêm separadas). */
+    public AvaliacoesRestaurante avaliacoesDoRestaurante(Long restauranteId, int pagina, int tamanho) {
+        return enviar(api.get().uri(u -> u.path("/restaurantes/{id}/avaliacoes")
+                .queryParam("pagina", pagina).queryParam("tamanho", tamanho).build(restauranteId)),
+                new ParameterizedTypeReference<>() {});
+    }
 
     public PaginaResponse<FeedItemResponse> feed(int pagina, int tamanho) {
         return enviar(api.get().uri(u -> u.path("/feed")

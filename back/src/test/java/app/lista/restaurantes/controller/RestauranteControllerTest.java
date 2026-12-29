@@ -1,6 +1,7 @@
 package app.lista.restaurantes.controller;
 
 import app.lista.restaurantes.exception.RegraNegocioException;
+import app.lista.restaurantes.service.AvaliacoesRestauranteService;
 import app.lista.restaurantes.service.RestauranteService;
 import org.junit.jupiter.api.Test;
 
@@ -10,7 +11,8 @@ import static org.mockito.Mockito.mock;
 /** Validação dos parâmetros da busca de restaurantes. */
 class RestauranteControllerTest {
 
-    private final RestauranteController controller = new RestauranteController(mock(RestauranteService.class));
+    private final RestauranteController controller = new RestauranteController(
+            mock(RestauranteService.class), mock(AvaliacoesRestauranteService.class));
 
     @Test
     void latSemLngEhRecusada() {

@@ -16,6 +16,17 @@
         </div>
       </div>
       <p th:text="${r.endereco}">Endereço</p>
+      <!-- Nota média de todo mundo (clicar desce até as avaliações) -->
+      <a th:with="res=${avaliacoes.resumo}" class="nota-media" href="#avaliacoes">
+        <th:block th:if="${res.temAvaliacao()}">
+          <strong class="nota-media-valor" th:text="${res.mediaTexto()}">4,3</strong>
+          <span th:replace="~{fragmentos :: estrelas(${res.estrelas()})}"></span>
+          <span class="discreto" th:text="${res.avaliacoes == 1} ? '1 avaliação' : |${res.avaliacoes} avaliações|">3 avaliações</span>
+        </th:block>
+        <span th:unless="${res.temAvaliacao()}" class="discreto">Ninguém avaliou ainda</span>
+        <span th:if="${res.queremIr > 0}" class="discreto"
+              th:text="|· ${res.queremIr} ${res.queremIr == 1 ? 'quer' : 'querem'} ir|">· 2 querem ir</span>
+      </a>
       <p class="links">
         <a th:if="${r.instagramUrl}" th:href="${r.instagramUrl}" target="_blank" rel="noopener"
            th:text="'@' + ${r.instagram}">@perfil</a>
@@ -133,11 +144,64 @@
       </section>
     </div>
 
-    <!-- Mapa com um pino só: o próprio elemento tem as coordenadas -->
-    <div class="mapa mapa-pequeno" th:data-lat="${r.latitude}" th:data-lng="${r.longitude}"
-         th:data-tipo-codigo="${r.tipoComida}" th:data-sprite="@{/img/tipos.svg}"
-         th:data-nome="${r.nome}" th:data-tipo="${r.tipoComida.rotulo}"></div>
+    <div class="coluna-mapa">
+      <!-- Mapa com um pino só: o próprio elemento tem as coordenadas -->
+      <div class="mapa mapa-pequeno" th:data-lat="${r.latitude}" th:data-lng="${r.longitude}"
+           th:data-tipo-codigo="${r.tipoComida}" th:data-sprite="@{/img/tipos.svg}"
+           th:data-nome="${r.nome}" th:data-tipo="${r.tipoComida.rotulo}"></div>
+
+      <!-- Quantas pessoas deram cada nota: uma barra por nota, a mais dada fica cheia -->
+      <section th:if="${avaliacoes.resumo.temAvaliacao()}" th:with="res=${avaliacoes.resumo}" class="painel notas-resumo"
+               aria-labelledby="titulo-notas">
+        <div class="notas-topo">
+          <div>
+            <h2 id="titulo-notas">Notas</h2>
+            <span class="discreto" th:text="${res.avaliacoes == 1} ? '1 pessoa foi' : |${res.avaliacoes} pessoas foram|">3 pessoas foram</span>
+          </div>
+          <div class="notas-media">
+            <strong th:text="${res.mediaTexto()}">4,3</strong>
+            <span th:replace="~{fragmentos :: estrelas(${res.estrelas()})}"></span>
+          </div>
+        </div>
+        <ol class="barras-notas" reversed>
+          <li th:each="n : ${#numbers.sequence(5, 1, -1)}"
+              th:aria-label="|Nota ${n}: ${res.quantos(n)} ${res.quantos(n) == 1 ? 'avaliação' : 'avaliações'}|">
+            <span class="barra-rotulo" aria-hidden="true" th:text="|${n}★|">5★</span>
+            <span class="barra-trilho" aria-hidden="true"><span class="barra" th:style="|--largura: ${res.largura(n)}%|"></span></span>
+            <span class="barra-numero discreto" aria-hidden="true" th:text="${res.quantos(n)}">2</span>
+          </li>
+        </ol>
+      </section>
+    </div>
   </div>
+
+  <!-- O que as pessoas acharam: primeiro quem eu sigo, depois todo mundo (a minha avaliação fica lá em cima) -->
+  <section id="avaliacoes" class="avaliacoes-restaurante" th:with="av=${avaliacoes}">
+    <th:block th:unless="${#lists.isEmpty(av.amigos)}">
+      <h2>Amigos que foram <span class="contagem-grupo" th:text="${#lists.size(av.amigos)}">2</span></h2>
+      <div class="feed">
+        <th:block th:each="f : ${av.amigos}"><article th:replace="~{fragmentos :: cartaoAvaliacao(${f}, false)}"></article></th:block>
+      </div>
+    </th:block>
+
+    <th:block th:unless="${#lists.isEmpty(av.outras.itens) and av.outras.pagina == 0}">
+      <h2 th:text="${#lists.isEmpty(av.amigos)} ? 'Avaliações' : 'Outras avaliações'">Avaliações</h2>
+      <div class="feed">
+        <th:block th:each="f : ${av.outras.itens}"><article th:replace="~{fragmentos :: cartaoAvaliacao(${f}, false)}"></article></th:block>
+      </div>
+      <nav class="paginacao" aria-label="Páginas das avaliações" th:if="${av.outras.pagina > 0 or av.outras.temMais}">
+        <a th:if="${av.outras.pagina > 0}" class="botao secundario"
+           th:href="@{/restaurantes/{id}(id=${r.id},pagina=${av.outras.pagina - 1})} + '#avaliacoes'">← Mais recentes</a>
+        <a th:if="${av.outras.temMais}" class="botao secundario"
+           th:href="@{/restaurantes/{id}(id=${r.id},pagina=${av.outras.pagina + 1})} + '#avaliacoes'">Mais antigas →</a>
+      </nav>
+    </th:block>
+
+    <p th:if="${!avaliacoes.resumo.temAvaliacao()}" class="vazio">
+      Ninguém avaliou este lugar ainda.
+      <th:block th:if="${@sessao.logado and !@sessao.admin}">Foi lá? Conte o que achou.</th:block>
+    </p>
+  </section>
 </main>
 
 <div th:replace="~{fragmentos :: avisos}"></div>

@@ -57,4 +57,46 @@ public interface ListaItemRepository extends JpaRepository<ListaItem, Long> {
             ORDER BY i.atualizadoEm DESC, i.id DESC
             """)
     Slice<ListaItem> buscarFeed(@Param("usuarioId") Long usuarioId, Pageable pagina);
+
+    // ---------- Avaliações de um restaurante ----------
+
+    /** Quantas avaliações "Já fui" o restaurante tem com cada nota: linhas [nota, quantidade]. */
+    @Query("""
+            SELECT i.nota, COUNT(i) FROM ListaItem i
+            WHERE i.restaurante.id = :restauranteId
+              AND i.status = app.lista.restaurantes.entity.StatusLista.JA_FUI
+            GROUP BY i.nota
+            """)
+    List<Object[]> contarNotas(@Param("restauranteId") Long restauranteId);
+
+    long countByRestauranteIdAndStatus(Long restauranteId, StatusLista status);
+
+    /** As avaliações ("Já fui") deste restaurante feitas por quem eu sigo, das mais recentes. */
+    @EntityGraph(attributePaths = {"usuario", "restaurante"})
+    @Query("""
+            SELECT i FROM ListaItem i
+            WHERE i.restaurante.id = :restauranteId
+              AND i.status = app.lista.restaurantes.entity.StatusLista.JA_FUI
+              AND i.usuario.id IN (
+                  SELECT s.seguido.id FROM Seguidor s WHERE s.seguidor.id = :euId)
+            ORDER BY i.atualizadoEm DESC, i.id DESC
+            """)
+    List<ListaItem> buscarDosAmigos(@Param("restauranteId") Long restauranteId, @Param("euId") Long euId);
+
+    /**
+     * As outras avaliações ("Já fui") do restaurante: tira as minhas e as de quem eu sigo,
+     * que a página já mostra em outro lugar. Sem login, o euId é -1 (ninguém): vem todo mundo.
+     */
+    @EntityGraph(attributePaths = {"usuario", "restaurante"})
+    @Query("""
+            SELECT i FROM ListaItem i
+            WHERE i.restaurante.id = :restauranteId
+              AND i.status = app.lista.restaurantes.entity.StatusLista.JA_FUI
+              AND i.usuario.id <> :euId
+              AND i.usuario.id NOT IN (
+                  SELECT s.seguido.id FROM Seguidor s WHERE s.seguidor.id = :euId)
+            ORDER BY i.atualizadoEm DESC, i.id DESC
+            """)
+    Slice<ListaItem> buscarDosOutros(@Param("restauranteId") Long restauranteId, @Param("euId") Long euId,
+                                     Pageable pagina);
 }

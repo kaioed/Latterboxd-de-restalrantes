@@ -46,17 +46,22 @@ public class RestauranteController {
 
     // ---------- Detalhe ----------
 
+    /** Quantas avaliações de outras pessoas por página, no fim da página do restaurante. */
+    private static final int AVALIACOES_POR_PAGINA = 10;
+
     // ?status=JA_FUI: vem da tela "Adicionar à minha lista", já deixa "Já fui" marcado no formulário
+    // ?pagina=1: a página das avaliações das outras pessoas (0 é a primeira)
     @GetMapping("/{id}")
     public String detalhe(@PathVariable Long id, @RequestParam(defaultValue = "false") boolean editar,
-                          @RequestParam(required = false) StatusLista status, Model model) {
+                          @RequestParam(required = false) StatusLista status,
+                          @RequestParam(defaultValue = "0") int pagina, Model model) {
         ListaItemResponse item = meuItem(id);
         AvaliacaoForm avaliacao = AvaliacaoForm.de(item);
         if (item == null && status != null) {
             avaliacao.setStatus(status);
         }
         model.addAttribute("avaliacao", avaliacao);
-        montarDetalhe(model, api.buscarRestaurante(id), item, editar || item == null);
+        montarDetalhe(model, api.buscarRestaurante(id), item, editar || item == null, pagina);
         return "restaurante";
     }
 
@@ -94,7 +99,7 @@ public class RestauranteController {
             }
         }
         // Deu erro: mostra a mesma página com o formulário e as mensagens
-        montarDetalhe(model, api.buscarRestaurante(id), meuItem(id), true);
+        montarDetalhe(model, api.buscarRestaurante(id), meuItem(id), true, 0);
         return "restaurante";
     }
 
@@ -128,8 +133,10 @@ public class RestauranteController {
         }
     }
 
-    private void montarDetalhe(Model model, RestauranteResponse r, ListaItemResponse item, boolean mostrarFormulario) {
+    private void montarDetalhe(Model model, RestauranteResponse r, ListaItemResponse item, boolean mostrarFormulario,
+                               int pagina) {
         model.addAttribute("r", r);
+        model.addAttribute("avaliacoes", api.avaliacoesDoRestaurante(r.id(), Math.max(pagina, 0), AVALIACOES_POR_PAGINA));
         model.addAttribute("item", item);
         model.addAttribute("podeEditar", podeEditar(r));
         model.addAttribute("mostrarFormulario", mostrarFormulario);

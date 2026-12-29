@@ -496,7 +496,9 @@ a.poster:hover .poster-capa .icone-tipo { transform: scale(1.06) rotate(-2deg); 
 }
 @media (min-width: 900px) {
   .detalhe { grid-template-columns: 1fr 1fr; }
-  .detalhe .mapa-pequeno { height: 420px; position: sticky; top: 5.5rem; }
+  .detalhe .coluna-mapa { position: sticky; top: 5.5rem; align-self: start; }
+  .detalhe .mapa-pequeno { height: 340px; }
+  .avaliacoes-restaurante .feed { display: grid; grid-template-columns: 1fr 1fr; align-items: start; }
 }
 
 /* ---------- Formulários ---------- */
@@ -635,6 +637,41 @@ body.tela-login main { flex: 1; width: 100%; display: flex; align-items: center;
 .item-feed { display: flex; gap: 0.85rem; }
 .item-feed p { margin: 0; }
 .corpo-feed { flex: 1; min-width: 0; }
+
+/* ---------- Notas e avaliações do restaurante ---------- */
+.coluna-mapa { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
+.nota-media {
+  display: inline-flex; align-items: center; flex-wrap: wrap; gap: 0.35rem 0.55rem; margin: 0 0 0.9rem;
+  padding: 0.4rem 0.85rem; border-radius: 999px; border: 1px solid var(--borda); background: var(--superficie);
+  color: var(--texto); text-decoration: none; transition: border-color 200ms, background-color 200ms, transform 200ms var(--mola);
+}
+.nota-media:hover { border-color: var(--primaria-borda); background: var(--primaria-suave); transform: translateY(-1px); }
+.nota-media-valor { font-family: var(--fonte-titulo); font-size: 1.05rem; }
+.notas-resumo h2 { margin: 0; }
+.notas-topo { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; margin-bottom: 0.9rem; }
+.notas-media { text-align: right; line-height: 1; }
+.notas-media strong { display: block; font-family: var(--fonte-titulo); font-size: 2.4rem; letter-spacing: -0.02em; margin-bottom: 0.2rem; }
+.barras-notas { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.4rem; }
+.barras-notas li { display: grid; grid-template-columns: 2.2rem 1fr 1.8rem; align-items: center; gap: 0.6rem; font-size: 0.85rem; }
+.barra-rotulo { color: var(--discreto); }
+.barra-trilho { height: 8px; border-radius: 999px; background: var(--superficie-2); overflow: hidden; }
+.barra {
+  display: block; height: 100%; width: var(--largura); border-radius: inherit;
+  background: linear-gradient(90deg, var(--primaria-escura), var(--primaria));
+  transform-origin: left; animation: crescer-barra 700ms var(--mola) both;
+}
+.barras-notas li:nth-child(2) .barra { animation-delay: 60ms; }
+.barras-notas li:nth-child(3) .barra { animation-delay: 120ms; }
+.barras-notas li:nth-child(4) .barra { animation-delay: 180ms; }
+.barras-notas li:nth-child(5) .barra { animation-delay: 240ms; }
+@keyframes crescer-barra { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.barra-numero { text-align: right; font-variant-numeric: tabular-nums; }
+.avaliacoes-restaurante { margin-top: 2.5rem; }
+.avaliacoes-restaurante h2 { display: flex; align-items: center; gap: 0.5rem; margin: 1.5rem 0 0.8rem; }
+.avaliacoes-restaurante .feed { margin: 0 0 1rem; }
+.avaliacoes-restaurante .vazio { color: var(--discreto); }
+.avatar-link { flex: none; align-self: flex-start; }
+@media (prefers-reduced-motion: reduce) { .barra { animation: none; } }
 
 /* ---------- Fotos da avaliação ---------- */
 /* Galeria: 1 foto larga; 2 lado a lado; 3 = uma grande e duas menores; 4 = grade 2x2 */

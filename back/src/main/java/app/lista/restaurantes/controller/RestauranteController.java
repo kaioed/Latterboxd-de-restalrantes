@@ -1,11 +1,13 @@
 package app.lista.restaurantes.controller;
 
+import app.lista.restaurantes.dto.AvaliacoesRestauranteResponse;
 import app.lista.restaurantes.dto.RestauranteRequest;
 import app.lista.restaurantes.dto.RestauranteResponse;
 import app.lista.restaurantes.dto.SugestaoRestauranteResponse;
 import app.lista.restaurantes.entity.TipoComida;
 import app.lista.restaurantes.exception.RegraNegocioException;
 import app.lista.restaurantes.security.UsuarioLogado;
+import app.lista.restaurantes.service.AvaliacoesRestauranteService;
 import app.lista.restaurantes.service.RestauranteService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -35,6 +37,7 @@ import java.util.List;
 public class RestauranteController {
 
     private final RestauranteService service;
+    private final AvaliacoesRestauranteService avaliacoesService;
 
     // GET /restaurantes?tipo=PIZZA&busca=forno
     // GET /restaurantes?lat=-23.31&lng=-51.16&raioKm=20   (só os de perto, do mais perto ao mais longe)
@@ -90,6 +93,16 @@ public class RestauranteController {
     @GetMapping("/{id}")
     public RestauranteResponse buscar(@PathVariable Long id) {
         return service.buscarPorId(id);
+    }
+
+    // GET /restaurantes/5/avaliacoes?pagina=0&tamanho=10  ->  nota média, avaliações dos amigos e das outras pessoas.
+    // Público. Com token, as avaliações de quem eu sigo vêm separadas (em "amigos") e as minhas ficam de fora.
+    @GetMapping("/{id}/avaliacoes")
+    public AvaliacoesRestauranteResponse avaliacoes(@PathVariable Long id,
+                                                    @RequestParam(defaultValue = "0") int pagina,
+                                                    @RequestParam(defaultValue = "10") int tamanho,
+                                                    @AuthenticationPrincipal Jwt jwt) {
+        return avaliacoesService.buscar(id, jwt == null ? null : UsuarioLogado.id(jwt), pagina, tamanho);
     }
 
     // Devolve 201 Created com o cabeçalho Location apontando para o novo recurso
