@@ -33,7 +33,7 @@ class InteracaoServiceTest {
     private final CurtidaRepository curtidas = mock(CurtidaRepository.class);
     private final ComentarioRepository comentarios = mock(ComentarioRepository.class);
     private final InteracaoService service = new InteracaoService(lista, usuarios, curtidas, comentarios,
-            mock(FotoAvaliacaoService.class));
+            mock(FotoAvaliacaoService.class), mock(NotificacaoService.class));
 
     private static final Long DONO = 1L, AUTOR = 2L, OUTRA = 3L;
 

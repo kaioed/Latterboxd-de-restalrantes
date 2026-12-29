@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmentos :: head('Notificações')}"></head>
+<body>
+<header th:replace="~{fragmentos :: topo}"></header>
+
+<main class="pagina-feed">
+  <h1>Notificações</h1>
+  <p class="discreto">Quem seguiu você, curtiu ou comentou suas avaliações.</p>
+
+  <ul class="lista-notificacoes" th:unless="${#lists.isEmpty(pagina.itens)}">
+    <li th:each="n, i : ${pagina.itens}" th:class="${n.lida} ? 'notificacao' : 'notificacao nova'"
+        th:style="|--i: ${i.index}|">
+      <a class="notificacao-link" th:href="@{${n.destino()}}">
+        <span class="notificacao-avatar">
+          <th:block th:replace="~{fragmentos :: avatar(${n.autor}, '')}"></th:block>
+          <!-- Ícone pequeno do tipo, no canto da foto -->
+          <span th:class="|tipo-notificacao tipo-${#strings.toLowerCase(n.tipo)}|" aria-hidden="true">
+            <svg th:if="${n.tipo == 'CURTIU'}" viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/></svg>
+            <svg th:if="${n.tipo == 'COMENTOU' or n.tipo == 'RESPONDEU'}" viewBox="0 0 24 24"><path d="M20 12a7.5 7.5 0 0 1-11 6.6L4.5 20l1.3-4.1A7.5 7.5 0 1 1 20 12z"/></svg>
+            <svg th:if="${n.tipo == 'SEGUIU'}" viewBox="0 0 24 24"><circle cx="10" cy="8" r="3.5"/><path d="M3.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M19 8v6M16 11h6"/></svg>
+          </span>
+        </span>
+        <span class="notificacao-corpo">
+          <span class="notificacao-texto">
+            <strong th:text="${n.autor.nome}">Fulano</strong>
+            <th:block th:text="${n.acao()}">curtiu sua avaliação de</th:block>
+            <strong th:if="${n.restauranteNome}" th:text="${n.restauranteNome}">Restaurante</strong>
+          </span>
+          <span th:if="${n.trecho}" class="notificacao-trecho" th:text="|“${n.trecho}”|">“Comentário”</span>
+          <time class="discreto" th:datetime="${n.criadaEm}" th:title="${@datas.formatar(n.criadaEm)}"
+                th:text="${@datas.relativo(n.criadaEm)}">há 5 min</time>
+        </span>
+        <span th:unless="${n.lida}" class="ponto-novo" aria-label="Nova"></span>
+      </a>
+    </li>
+  </ul>
+
+  <div th:if="${#lists.isEmpty(pagina.itens) and pagina.pagina == 0}" class="vazio notificacoes-vazio">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg>
+    <p>Nada por aqui ainda. Quando alguém seguir você ou curtir e comentar suas avaliações, aparece aqui.</p>
+    <a class="botao secundario" th:href="@{/usuarios}">Encontrar amigos</a>
+  </div>
+
+  <nav class="paginacao" aria-label="Páginas das notificações" th:if="${pagina.pagina > 0 or pagina.temMais}">
+    <a th:if="${pagina.pagina > 0}" class="botao secundario" th:href="@{/notificacoes(pagina=${pagina.pagina - 1})}">← Mais recentes</a>
+    <a th:if="${pagina.temMais}" class="botao secundario" th:href="@{/notificacoes(pagina=${pagina.pagina + 1})}">Mais antigas →</a>
+  </nav>
+</main>
+
+<div th:replace="~{fragmentos :: avisos}"></div>
+<th:block th:replace="~{fragmentos :: scripts}"></th:block>
+</body>
+</html>

@@ -171,6 +171,30 @@ main { animation: surgir 300ms var(--transicao) both; }
 .botao-sair:hover svg { transform: translateX(-2px); }
 .botao-sair:active { transform: scale(0.92); }
 
+/* Sininho das notificações: mesmo formato redondo do botão de sair, com o número no canto */
+#menu .sininho {
+  position: relative; display: grid; place-items: center; width: 36px; height: 36px; padding: 0;
+  border-radius: 50%; border: 1px solid var(--borda); color: var(--discreto); background: transparent;
+  transition: color 200ms, border-color 200ms, background-color 200ms, transform 160ms var(--curva);
+}
+#menu .sininho svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; transform-origin: 50% 10%; }
+#menu .sininho:hover, #menu .sininho[aria-current="page"] { color: var(--texto); border-color: var(--primaria-borda); background: var(--primaria-suave); }
+#menu .sininho:active { transform: scale(0.92); }
+#menu .sininho.tem-novas { color: var(--texto); }
+#menu .sininho.tocar svg { animation: balancar-sino 900ms var(--mola); }
+@keyframes balancar-sino {
+  0%, 100% { transform: rotate(0); } 15% { transform: rotate(16deg); } 30% { transform: rotate(-14deg); }
+  45% { transform: rotate(10deg); } 60% { transform: rotate(-6deg); } 75% { transform: rotate(3deg); }
+}
+.sininho-numero {
+  position: absolute; top: -4px; right: -5px; min-width: 18px; height: 18px; padding: 0 5px;
+  border-radius: 999px; background: var(--primaria); color: #fff; font-size: 0.68rem; font-weight: 700;
+  line-height: 18px; text-align: center; box-shadow: 0 0 0 2px var(--fundo);
+  animation: surgir-numero 320ms var(--mola) both;
+}
+.sininho-numero[hidden] { display: none; }
+@keyframes surgir-numero { from { transform: scale(0); } to { transform: scale(1); } }
+
 /* Deslogado: Entrar (contorno) e Criar conta (vermelho com brilho passando) */
 #menu .botao-entrar {
   padding: 0.5rem 1.1rem; border-radius: 999px; color: var(--texto); font-weight: 500;
@@ -672,6 +696,36 @@ body.tela-login main { flex: 1; width: 100%; display: flex; align-items: center;
 .avaliacoes-restaurante .vazio { color: var(--discreto); }
 .avatar-link { flex: none; align-self: flex-start; }
 @media (prefers-reduced-motion: reduce) { .barra { animation: none; } }
+
+/* ---------- Notificações ---------- */
+.lista-notificacoes { list-style: none; padding: 0; margin: 0 0 1rem; display: grid; gap: 0.5rem; }
+.notificacao { animation: surgir 320ms var(--transicao) both; animation-delay: calc(min(var(--i, 0), 12) * 35ms); }
+.notificacao-link {
+  display: flex; align-items: center; gap: 0.85rem; padding: 0.8rem 1rem; border-radius: var(--raio-grande);
+  background: var(--superficie); border: 1px solid var(--borda); color: var(--texto); text-decoration: none;
+  transition: border-color 200ms, background-color 200ms, transform 200ms var(--mola);
+}
+.notificacao-link:hover { border-color: var(--borda-forte); background: var(--superficie-2); transform: translateY(-1px); }
+.notificacao.nova .notificacao-link { border-color: var(--primaria-borda); background: linear-gradient(90deg, var(--primaria-suave), var(--superficie) 60%); }
+.notificacao-avatar { position: relative; flex: none; }
+.tipo-notificacao {
+  position: absolute; right: -4px; bottom: -4px; width: 20px; height: 20px; border-radius: 50%;
+  display: grid; place-items: center; background: var(--superficie-2); box-shadow: 0 0 0 2px var(--superficie); color: var(--texto);
+}
+.tipo-notificacao svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.tipo-curtiu { background: var(--primaria); color: #fff; }
+.tipo-curtiu svg { fill: currentColor; }
+.tipo-comentou, .tipo-respondeu { background: #2563EB; color: #fff; }
+.tipo-seguiu { background: var(--ok); color: #0D0D0D; }
+.notificacao-corpo { flex: 1; min-width: 0; display: grid; gap: 0.15rem; }
+.notificacao-texto { line-height: 1.4; }
+.notificacao-trecho { color: var(--discreto); font-size: 0.9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.notificacao-corpo time { font-size: 0.78rem; }
+.ponto-novo { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--primaria); box-shadow: 0 0 0 4px var(--primaria-suave); }
+.notificacoes-vazio { display: grid; justify-items: center; gap: 0.6rem; text-align: center; padding: 2.5rem 1rem; color: var(--discreto); }
+.notificacoes-vazio svg { width: 44px; height: 44px; fill: none; stroke: var(--borda-forte); stroke-width: 1.6; }
+.notificacoes-vazio p { max-width: 380px; margin: 0; }
+@media (prefers-reduced-motion: reduce) { .notificacao, #menu .sininho.tocar svg, .sininho-numero { animation: none; } }
 
 /* ---------- Curtidas e comentários ---------- */
 .interacao { margin-top: 0.55rem; }

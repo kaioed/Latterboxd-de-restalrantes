@@ -30,6 +30,7 @@ public class UsuarioService {
     private final SeguidorRepository seguidorRepository;
     private final ListaItemRepository listaRepository;
     private final ListaService listaService;
+    private final NotificacaoService notificacaoService;
 
     /** Para encontrar pessoas e seguir. Exige pelo menos 2 letras para não listar todo mundo. */
     @Transactional(readOnly = true)
@@ -92,7 +93,9 @@ public class UsuarioService {
         }
         Usuario alvo = buscarUsuario(alvoId);
         if (!seguidorRepository.existsBySeguidorIdAndSeguidoId(meuId, alvoId)) {
-            seguidorRepository.save(new Seguidor(usuarioRepository.getReferenceById(meuId), alvo));
+            Usuario eu = usuarioRepository.getReferenceById(meuId);
+            seguidorRepository.save(new Seguidor(eu, alvo));
+            notificacaoService.seguiu(eu, alvo);
         }
     }
 
@@ -101,6 +104,7 @@ public class UsuarioService {
     public void deixarDeSeguir(Long meuId, Long alvoId) {
         buscarUsuario(alvoId);
         seguidorRepository.deixarDeSeguir(meuId, alvoId);
+        notificacaoService.deixouDeSeguir(meuId, alvoId); // o aviso "começou a seguir você" some
     }
 
     private Usuario buscarUsuario(Long id) {

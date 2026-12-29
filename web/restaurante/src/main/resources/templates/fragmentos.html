@@ -98,6 +98,13 @@
           <span class="cidade-ponto" aria-hidden="true"></span>
           <span th:text="${@sessao.localizacao != null} ? ${@sessao.localizacao.cidade} : 'Informar cidade'">Cambé/PR</span>
         </a>
+        <!-- Sininho: o app.js busca quantas notificações não lidas existem e mostra o número em cima -->
+        <a th:unless="${@sessao.admin}" class="sininho" th:href="@{/notificacoes}" data-sininho
+           th:data-contagem="@{/notificacoes/contagem}" aria-label="Notificações" title="Notificações"
+           th:aria-current="${caminho == '/notificacoes'} ? 'page'">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg>
+          <span class="sininho-numero" hidden></span>
+        </a>
         <!-- Só o primeiro nome, para o topo não ficar comprido; o nome inteiro aparece ao passar o mouse -->
         <a class="eu" th:href="@{/usuarios/{id}(id=${eu.id})}" th:title="${eu.nome}"
            th:aria-current="${caminho == '/usuarios/' + eu.id} ? 'page'">

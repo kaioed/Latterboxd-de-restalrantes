@@ -1317,3 +1317,41 @@ document.querySelectorAll('[data-fotos]').forEach((campo) => {
     campo.style.height = `${Math.min(campo.scrollHeight, 160)}px`;
   });
 })();
+
+// ---------- Sininho das notificações ----------
+// Pergunta ao servidor quantas notificações não lidas existem ao abrir a página, a cada minuto
+// e quando a aba volta a ficar visível. Se o número aumentou, o sino balança.
+(() => {
+  const sino = document.querySelector('[data-sininho]');
+  if (!sino) return;
+  const numero = sino.querySelector('.sininho-numero');
+  const naPagina = sino.getAttribute('aria-current') === 'page'; // abrir a página já marca tudo como lido
+  let anterior = null;
+
+  const mostrar = (total) => {
+    const tem = total > 0 && !naPagina;
+    numero.hidden = !tem;
+    numero.textContent = total > 99 ? '99+' : String(total);
+    sino.classList.toggle('tem-novas', tem);
+    sino.setAttribute('aria-label', tem ? `Notificações (${total} novas)` : 'Notificações');
+    if (tem && anterior !== null && total > anterior) {
+      sino.classList.remove('tocar');
+      void sino.offsetWidth;
+      sino.classList.add('tocar');
+    }
+    anterior = total;
+  };
+
+  const atualizar = async () => {
+    if (document.hidden) return;
+    try {
+      const r = await fetch(sino.dataset.contagem, { headers: { Accept: 'application/json' } });
+      if (r.ok) mostrar((await r.json()).total);
+    } catch { /* sem rede: tenta de novo no próximo minuto */ }
+  };
+
+  if (!naPagina) atualizar();
+  setInterval(atualizar, 60_000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) atualizar(); });
+  sino.addEventListener('animationend', () => sino.classList.remove('tocar'));
+})();

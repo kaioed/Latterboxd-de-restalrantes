@@ -40,6 +40,7 @@ public class InteracaoService {
     private final CurtidaRepository curtidas;
     private final ComentarioRepository comentarios;
     private final FotoAvaliacaoService fotoService;
+    private final NotificacaoService notificacaoService;
 
     /** Uma avaliação sozinha, com fotos, curtidas e comentários (a página da avaliação). */
     @Transactional(readOnly = true)
@@ -56,7 +57,9 @@ public class InteracaoService {
         ListaItem item = buscarAvaliacao(itemId);
         if (!curtidas.existsByUsuarioIdAndListaItemId(euId, itemId)) {
             try {
-                curtidas.saveAndFlush(new Curtida(buscarUsuario(euId), item));
+                Usuario eu = buscarUsuario(euId);
+                curtidas.saveAndFlush(new Curtida(eu, item));
+                notificacaoService.curtiu(eu, item);
             } catch (DataIntegrityViolationException e) {
                 // Dois cliques ao mesmo tempo: o outro já gravou a curtida. Está curtido, então tudo certo.
             }
@@ -66,8 +69,10 @@ public class InteracaoService {
 
     @Transactional
     public InteracaoResponse descurtir(Long euId, Long itemId) {
-        buscarAvaliacao(itemId);
-        curtidas.descurtir(euId, itemId); // não ter curtido não é erro
+        ListaItem item = buscarAvaliacao(itemId);
+        if (curtidas.descurtir(euId, itemId) > 0) { // não ter curtido não é erro
+            notificacaoService.descurtiu(euId, item);
+        }
         return resumoDe(itemId, euId);
     }
 
@@ -92,6 +97,7 @@ public class InteracaoService {
             throw new RegraNegocioException("O comentário pode ter no máximo 500 caracteres");
         }
         Comentario salvo = comentarios.save(new Comentario(buscarUsuario(euId), item, limpo));
+        notificacaoService.comentou(salvo);
         return resposta(salvo, true);
     }
 

@@ -20,7 +20,8 @@ class UsuarioServiceTest {
     private final UsuarioRepository usuarios = mock(UsuarioRepository.class);
     private final SeguidorRepository seguidores = mock(SeguidorRepository.class);
     private final UsuarioService service = new UsuarioService(
-            usuarios, seguidores, mock(ListaItemRepository.class), mock(ListaService.class));
+            usuarios, seguidores, mock(ListaItemRepository.class), mock(ListaService.class),
+            mock(NotificacaoService.class));
 
     @Test
     void amigosSemEuMesmoEComQuemEuSigoPrimeiro() {

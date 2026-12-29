@@ -15,6 +15,7 @@ import web.restaurante.dto.ErroResponse;
 import web.restaurante.dto.AvaliacoesRestaurante;
 import web.restaurante.dto.ComentarioResponse;
 import web.restaurante.dto.InteracaoResponse;
+import web.restaurante.dto.NotificacaoResponse;
 import web.restaurante.dto.FeedItemResponse;
 import web.restaurante.dto.ListaItemAtualizacaoRequest;
 import web.restaurante.dto.Localizacao;
@@ -159,6 +160,25 @@ public class ApiClient {
 
     public void removerItem(Long itemId) {
         enviar(api.delete().uri("/me/lista/{id}", itemId), null);
+    }
+
+    // ---------- Notificações ----------
+
+    public PaginaResponse<NotificacaoResponse> notificacoes(int pagina, int tamanho) {
+        return enviar(api.get().uri(u -> u.path("/me/notificacoes")
+                .queryParam("pagina", pagina).queryParam("tamanho", tamanho).build()),
+                new ParameterizedTypeReference<>() {});
+    }
+
+    /** Quantas notificações eu ainda não li (o número do sininho). */
+    public long notificacoesNaoLidas() {
+        java.util.Map<String, Long> resposta = enviar(api.get().uri("/me/notificacoes/nao-lidas"),
+                new ParameterizedTypeReference<>() {});
+        return resposta == null ? 0 : resposta.getOrDefault("total", 0L);
+    }
+
+    public void marcarNotificacoesComoLidas() {
+        enviar(api.post().uri("/me/notificacoes/lidas"), null);
     }
 
     // ---------- Curtidas e comentários ----------
