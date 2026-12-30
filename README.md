@@ -232,6 +232,7 @@ web/restaurante/
     ├── java/web/restaurante/
     │   ├── controller/          # one controller per page
     │   ├── client/ApiClient     # every call to the API
+    │   ├── client/CidadesIbge   # city names of each state, from IBGE (for the city suggestions)
     │   ├── form/                # form objects with validation rules
     │   ├── dto/                 # data received from the API
     │   ├── sessao/              # logged-in user (token, role, location) in the session
@@ -261,7 +262,7 @@ web/restaurante/
 | `GET /restaurantes/{id}`, `POST /restaurantes`, `PUT/DELETE /restaurantes/{id}` | Details, create, edit, delete. Create and delete are admin only. |
 | `GET /restaurantes/{id}/avaliacoes?pagina&tamanho` | Rating summary (average, count, how many gave each rating, how many want to go) and the "Já fui" reviews with their photos. Public; with a token, the reviews of people you follow come apart in `amigos` and yours are left out. |
 | `GET/POST/PUT/DELETE /me/lista` | Your list items. |
-| `GET /usuarios`, `/usuarios/{id}`, `/usuarios/{id}/lista` | Find people and see their lists. |
+| `GET /usuarios`, `/usuarios/{id}`, `/usuarios/{id}/lista` | Find people and see their lists. The admin account is left out of the search and answers 404 to anyone but the admin. |
 | `GET /usuarios/todos` | Every regular user except you, followed ones first, with an `euSigo` flag. Needs a token. |
 | `POST/DELETE /usuarios/{id}/seguir` | Follow and unfollow. |
 | `POST /me/foto` (multipart, field `foto`), `DELETE /me/foto` | Upload or remove your profile photo. |
@@ -276,8 +277,9 @@ web/restaurante/
 | `GET /me/notificacoes?pagina&tamanho`, `GET /me/notificacoes/nao-lidas`, `POST /me/notificacoes/lidas` | Your notifications, the unread count, and mark all as read. |
 | `GET /admin/restaurantes/pesquisa?nome&endereco` | Admin only: looks up a restaurant on OpenStreetMap from its name and address. Saves nothing. |
 | `/admin/usuarios`, `/admin/zonas`, `/admin/zonas/{id}/importar` | Admin only. |
+| `GET /actuator/health` | Public. Answers `{"status":"UP"}` when the API is running; Render uses it as the health check. |
 
-Public routes: `POST /auth/**`, `GET /restaurantes/**`, `GET /usuarios/**` (except `/usuarios/todos`), `GET /avaliacoes/fotos/**` and the Swagger docs. Everything else needs an `Authorization: Bearer <token>` header. See Swagger for the full request and response formats.
+Public routes: `POST /auth/**`, `GET /restaurantes/**`, `GET /usuarios/**` (except `/usuarios/todos`), `GET /avaliacoes/fotos/**`, `GET /actuator/health` and the Swagger docs. Everything else needs an `Authorization: Bearer <token>` header. See Swagger for the full request and response formats.
 
 ## Security
 
