@@ -55,8 +55,9 @@ public class UsuarioController {
     @GetMapping("/{id}/lista")
     public List<ListaItemResponse> lista(@PathVariable Long id,
                                          @RequestParam(required = false) StatusLista status,
-                                         @RequestParam(required = false) TipoComida tipo) {
-        return service.lista(id, status, tipo);
+                                         @RequestParam(required = false) TipoComida tipo,
+                                         @AuthenticationPrincipal Jwt jwt) {
+        return service.lista(id, jwt == null ? null : UsuarioLogado.id(jwt), status, tipo);
     }
 
     @PostMapping("/{id}/seguir")

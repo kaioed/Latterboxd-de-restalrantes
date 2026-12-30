@@ -19,7 +19,7 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
     boolean existsByEmail(String email);
 
     /** Busca por parte do nome, sem diferenciar maiúsculas. O Spring Data escapa % e _ sozinho. */
-    List<Usuario> findTop20ByNomeContainingIgnoreCaseOrderByNomeAsc(String nome);
+    List<Usuario> findTop20ByPapelAndNomeContainingIgnoreCaseOrderByNomeAsc(Papel papel, String nome);
 
     List<Usuario> findAllBy(Sort ordem);
 

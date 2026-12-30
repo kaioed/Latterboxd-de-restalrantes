@@ -32,13 +32,16 @@ public class UsuarioService {
     private final ListaService listaService;
     private final NotificacaoService notificacaoService;
 
-    /** Para encontrar pessoas e seguir. Exige pelo menos 2 letras para não listar todo mundo. */
+    /**
+     * Para encontrar pessoas e seguir. Exige pelo menos 2 letras para não listar todo mundo.
+     * Só usuários normais: a conta de administrador não aparece para os outros.
+     */
     @Transactional(readOnly = true)
     public List<UsuarioResumo> buscar(String nome) {
         if (nome == null || nome.trim().length() < 2) {
             throw new RegraNegocioException("Digite pelo menos 2 letras para buscar");
         }
-        return usuarioRepository.findTop20ByNomeContainingIgnoreCaseOrderByNomeAsc(nome.trim()).stream()
+        return usuarioRepository.findTop20ByPapelAndNomeContainingIgnoreCaseOrderByNomeAsc(Papel.USUARIO, nome.trim()).stream()
                 .map(UsuarioResumo::de)
                 .toList();
     }
@@ -61,7 +64,7 @@ public class UsuarioService {
     /** @param quemVeId id de quem está olhando, ou null se não estiver logado */
     @Transactional(readOnly = true)
     public PerfilResponse perfil(Long id, Long quemVeId) {
-        Usuario u = buscarUsuario(id);
+        Usuario u = buscarVisivel(id, quemVeId);
         Boolean euSigo = quemVeId == null ? null : seguidorRepository.existsBySeguidorIdAndSeguidoId(quemVeId, id);
         return new PerfilResponse(
                 u.getId(),
@@ -76,9 +79,10 @@ public class UsuarioService {
         );
     }
 
+    /** @param quemVeId id de quem está olhando, ou null se não estiver logado */
     @Transactional(readOnly = true)
-    public List<ListaItemResponse> lista(Long id, StatusLista status, TipoComida tipo) {
-        buscarUsuario(id); // 404 se não existir, em vez de devolver lista vazia
+    public List<ListaItemResponse> lista(Long id, Long quemVeId, StatusLista status, TipoComida tipo) {
+        buscarVisivel(id, quemVeId); // 404 se não existir (ou for o admin), em vez de devolver lista vazia
         return listaService.listar(id, status, tipo);
     }
 
@@ -91,7 +95,7 @@ public class UsuarioService {
         if (meuId.equals(alvoId)) {
             throw new RegraNegocioException("Você não pode seguir a si mesmo");
         }
-        Usuario alvo = buscarUsuario(alvoId);
+        Usuario alvo = buscarVisivel(alvoId, meuId); // o admin não pode ser seguido
         if (!seguidorRepository.existsBySeguidorIdAndSeguidoId(meuId, alvoId)) {
             Usuario eu = usuarioRepository.getReferenceById(meuId);
             seguidorRepository.save(new Seguidor(eu, alvo));
@@ -105,6 +109,18 @@ public class UsuarioService {
         buscarUsuario(alvoId);
         seguidorRepository.deixarDeSeguir(meuId, alvoId);
         notificacaoService.deixouDeSeguir(meuId, alvoId); // o aviso "começou a seguir você" some
+    }
+
+    /**
+     * Como buscarUsuario, mas a conta de administrador só existe para ela mesma: para os outros
+     * (e para quem não está logado) responde 404, como se não existisse.
+     */
+    private Usuario buscarVisivel(Long id, Long quemVeId) {
+        Usuario u = buscarUsuario(id);
+        if (u.isAdmin() && !id.equals(quemVeId)) {
+            throw new RecursoNaoEncontradoException("Usuário " + id + " não encontrado");
+        }
+        return u;
     }
 
     private Usuario buscarUsuario(Long id) {
