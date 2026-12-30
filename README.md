@@ -131,7 +131,7 @@ The app can run online for free: the database on [Neon](https://neon.com) (Postg
 
 ### 1. Create the database on Neon
 
-1. Create a free account and a project with **Postgres 17**, region **AWS US East 1 (N. Virginia)**, the closest one to Render's `virginia` region.
+1. Create a free account and a project with **Postgres 17 or 18** (both were tested), region **AWS US East 1 (N. Virginia)**, the closest one to Render's `virginia` region.
 2. Open **Connect**, keep **Connection pooling off** (direct connection: Flyway needs it) and note the host, the database, the user and the password. The API wants them as three variables:
    - `DB_URL` = `jdbc:postgresql://<host>/<database>?sslmode=require` (for example `jdbc:postgresql://ep-nome-123456.us-east-1.aws.neon.tech/neondb?sslmode=require`)
    - `DB_USER` = the user (for example `neondb_owner`)
@@ -153,7 +153,7 @@ The tables are created by the Flyway migrations the first time the API starts. N
    ```bash
    docker exec restaurantes-db pg_dump -U postgres -d restaurantes -n public --no-owner --no-acl -T spatial_ref_sys \
      | sed '/^CREATE SCHEMA public;$/d' \
-     | docker run --rm -i postgres:17 psql "<connection string>" -q -v ON_ERROR_STOP=1
+     | docker run --rm -i postgres:18 psql "<connection string>" -q -v ON_ERROR_STOP=1
    ```
 
    Only the app's tables are copied. The local database runs on a PostGIS image, whose extra schemas and `spatial_ref_sys` table the app does not use, and the `sed` skips creating the `public` schema, which Neon already has. The Flyway history goes along, so the API starts with no migration to run.
