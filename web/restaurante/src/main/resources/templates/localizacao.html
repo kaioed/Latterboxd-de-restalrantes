@@ -26,17 +26,27 @@
 
     <p class="separador"><span>ou digite</span></p>
 
-    <!-- 2) Digitando cidade e estado -->
+    <!-- 2) Escolhendo o estado e digitando a cidade. data-cidades: ao escolher o estado, o app.js
+         busca os municípios dele (IBGE) e vai sugerindo enquanto a pessoa digita. Sem JavaScript,
+         continua sendo um campo de texto normal. -->
     <form method="post" th:action="@{/localizacao/cidade}" class="formulario" novalidate>
       <input type="hidden" name="depois" th:value="${depois}">
       <div class="cidade-uf">
-        <label>Cidade <input name="cidade" th:value="${cidade}" autocomplete="address-level2"
-                            required maxlength="100" data-msg-obrigatorio="Digite o nome da cidade"></label>
         <label>Estado
-          <select name="uf" required data-msg-obrigatorio="Escolha a UF">
+          <select name="uf" required data-msg-obrigatorio="Escolha a UF" data-uf-cidade>
             <option value="">UF</option>
             <option th:each="u : ${ufs}" th:value="${u}" th:text="${u}" th:selected="${u == uf}">PR</option>
           </select>
+        </label>
+        <label>Cidade
+          <span class="campo-sugestoes">
+            <input name="cidade" th:value="${cidade}" autocomplete="off" spellcheck="false"
+                   required maxlength="100" data-msg-obrigatorio="Digite o nome da cidade"
+                   th:data-cidades="@{/localizacao/cidades}"
+                   role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sugestoes-cidade"
+                   placeholder="Comece a digitar…">
+            <span id="sugestoes-cidade" class="sugestoes" role="listbox" aria-label="Cidades sugeridas" hidden></span>
+          </span>
         </label>
       </div>
       <div class="botoes"><button type="submit" class="botao secundario">Usar esta cidade</button></div>

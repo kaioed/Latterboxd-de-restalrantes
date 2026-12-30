@@ -1,6 +1,9 @@
 package web.restaurante.controller;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.CacheControl;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -9,9 +12,11 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import web.restaurante.client.ApiClient;
 import web.restaurante.client.ApiException;
+import web.restaurante.client.CidadesIbge;
 import web.restaurante.dto.Localizacao;
 import web.restaurante.sessao.Sessao;
 
+import java.time.Duration;
 import java.util.List;
 
 /**
@@ -28,12 +33,28 @@ public class LocalizacaoController {
 
     private final ApiClient api;
     private final Sessao sessao;
+    private final CidadesIbge cidades;
 
     @GetMapping("/localizacao")
     public String pagina(@RequestParam(required = false) String depois, Model model) {
         model.addAttribute("depois", AuthController.destinoSeguro(depois));
         model.addAttribute("ufs", UFS);
         return "localizacao";
+    }
+
+    /**
+     * GET /localizacao/cidades?uf=PR -> ["Abatiá", "Adrianópolis", ...]. O app.js pede a lista ao
+     * escolher o estado e filtra no navegador enquanto a pessoa digita a cidade. O navegador pode
+     * guardar a resposta por um dia (a lista de municípios quase nunca muda).
+     */
+    @GetMapping(value = "/localizacao/cidades", produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<List<String>> cidades(@RequestParam(required = false) String uf) {
+        if (uf == null || !UFS.contains(uf)) {
+            return ResponseEntity.badRequest().body(List.of());
+        }
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.maxAge(Duration.ofDays(1)).cachePrivate())
+                .body(cidades.doEstado(uf));
     }
 
     @PostMapping("/localizacao/coordenadas")

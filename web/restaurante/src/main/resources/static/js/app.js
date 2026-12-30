@@ -372,6 +372,137 @@ document.querySelectorAll('input[data-sugestoes]').forEach((campo) => {
   }
 });
 
+// ---------- "Onde você está?": sugestões de cidade enquanto a pessoa digita ----------
+// <select data-uf-cidade> + <input data-cidades="/localizacao/cidades">: ao escolher o estado, pede a lista
+// de municípios dele (vem do IBGE, pelo servidor) uma vez só; depois filtra aqui mesmo, a cada tecla,
+// ignorando maiúsculas e acentos ("sao jose" acha "São José dos Pinhais"). Primeiro as que começam com o
+// que foi digitado, depois as que têm uma palavra começando assim, depois as que contêm o texto.
+// Setas sobem e descem, Enter escolhe, Esc fecha. Sem JavaScript, o campo continua sendo texto livre.
+document.querySelectorAll('input[data-cidades]').forEach((campo) => {
+  const form = campo.form;
+  const uf = form.querySelector('select[data-uf-cidade]');
+  const caixa = document.getElementById(campo.getAttribute('aria-controls'));
+  const MAXIMO = 8;
+  const listas = new Map(); // UF -> [{ nome, chave }] (a chave é o nome sem acento, para comparar)
+  let opcoes = [];
+  let ativa = -1;
+
+  async function cidadesDe(sigla) {
+    if (!listas.has(sigla)) {
+      listas.set(sigla, fetch(`${campo.dataset.cidades}?uf=${encodeURIComponent(sigla)}`,
+        { headers: { Accept: 'application/json' } })
+        .then((r) => (r.ok && !r.redirected ? r.json() : []))
+        .then((nomes) => nomes.map((nome) => ({ nome, chave: semAcento(nome) })))
+        .catch(() => []));
+    }
+    const lista = await listas.get(sigla);
+    if (!lista.length) listas.delete(sigla); // falhou ou veio vazia: tenta de novo na próxima vez
+    return lista;
+  }
+
+  function filtrar(lista, texto) {
+    const t = semAcento(texto.trim());
+    if (!t) return [];
+    const comeca = [], palavra = [], contem = [];
+    for (const c of lista) {
+      if (c.chave.startsWith(t)) comeca.push(c);
+      else if (c.chave.includes(' ' + t)) palavra.push(c);
+      else if (c.chave.includes(t)) contem.push(c);
+      if (comeca.length >= MAXIMO) break;
+    }
+    return [...comeca, ...palavra, ...contem].slice(0, MAXIMO);
+  }
+
+  // O pedaço digitado fica em destaque (<mark>), montado com textContent: nunca vira HTML
+  function opcaoComDestaque(cidade, texto, i) {
+    const op = elemento('span', 'sugestao');
+    op.id = `${caixa.id}-${i}`;
+    op.setAttribute('role', 'option');
+    op.setAttribute('aria-selected', 'false');
+    const t = semAcento(texto.trim());
+    const inicio = cidade.chave.indexOf(t); // sem acento o tamanho é o mesmo, então os índices batem
+    if (inicio < 0 || !t) op.textContent = cidade.nome;
+    else op.append(cidade.nome.slice(0, inicio), elemento('mark', null, cidade.nome.slice(inicio, inicio + t.length)),
+      cidade.nome.slice(inicio + t.length));
+    op.addEventListener('mousedown', (e) => { e.preventDefault(); escolher(i); }); // mousedown: antes do blur
+    return op;
+  }
+
+  function aviso(texto) {
+    caixa.replaceChildren(elemento('span', 'sugestao-aviso', texto));
+    abrir(true);
+  }
+
+  function abrir(sim) {
+    caixa.hidden = !sim;
+    campo.setAttribute('aria-expanded', sim ? 'true' : 'false');
+    if (!sim) { ativa = -1; campo.removeAttribute('aria-activedescendant'); }
+  }
+
+  function marcar(i) {
+    const itens = caixa.querySelectorAll('[role="option"]');
+    if (!itens.length) return;
+    ativa = (i + itens.length) % itens.length; // passa do fim volta ao começo, e vice-versa
+    itens.forEach((el, n) => el.setAttribute('aria-selected', n === ativa ? 'true' : 'false'));
+    campo.setAttribute('aria-activedescendant', itens[ativa].id);
+    itens[ativa].scrollIntoView({ block: 'nearest' });
+  }
+
+  // irParaOBotao: com clique ou Enter, o foco vai para "Usar esta cidade"; com Tab, o navegador segue sozinho
+  function escolher(i, irParaOBotao = true) {
+    const cidade = opcoes[i];
+    if (!cidade) return;
+    campo.value = cidade.nome;
+    abrir(false);
+    campo.dispatchEvent(new Event('input', { bubbles: true })); // apaga o erro "digite a cidade", se tinha
+    if (irParaOBotao) form.querySelector('button[type="submit"]')?.focus();
+  }
+
+  let pedido = 0;
+  async function atualizar() {
+    const texto = campo.value;
+    if (!texto.trim()) { opcoes = []; abrir(false); return; }
+    if (!uf.value) { opcoes = []; aviso('Escolha o estado ao lado para ver as sugestões'); return; }
+    const meu = ++pedido;
+    const lista = await cidadesDe(uf.value);
+    if (meu !== pedido || document.activeElement !== campo) return; // a pessoa já digitou outra coisa ou saiu
+    if (!lista.length) { opcoes = []; abrir(false); return; } // IBGE fora do ar: segue como texto livre
+    opcoes = filtrar(lista, texto);
+    // Já está escrito exatamente o nome de uma cidade: não precisa sugerir
+    if (opcoes.length === 1 && semAcento(opcoes[0].nome) === semAcento(texto.trim())) { abrir(false); return; }
+    if (!opcoes.length) { aviso(`Nenhuma cidade de ${uf.value} com esse nome`); return; }
+    caixa.replaceChildren(...opcoes.map((c, i) => opcaoComDestaque(c, texto, i)));
+    abrir(true);
+    marcar(0);
+  }
+
+  campo.addEventListener('input', (e) => { if (e.isTrusted) atualizar(); });
+  campo.addEventListener('focus', atualizar);
+  campo.addEventListener('blur', () => abrir(false));
+  uf.addEventListener('change', () => {
+    if (uf.value) cidadesDe(uf.value); // já vai buscando enquanto a pessoa vai para o campo da cidade
+    if (campo.value.trim()) { campo.focus(); atualizar(); }
+  });
+  if (uf.value) cidadesDe(uf.value);
+
+  campo.addEventListener('keydown', (e) => {
+    const aberta = !caixa.hidden && opcoes.length;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      if (!aberta) { atualizar(); e.preventDefault(); return; }
+      e.preventDefault();
+      marcar(ativa + (e.key === 'ArrowDown' ? 1 : -1));
+    } else if (e.key === 'Enter' && aberta && ativa >= 0) {
+      e.preventDefault(); // escolhe a cidade em vez de enviar o formulário
+      escolher(ativa);
+    } else if (e.key === 'Escape' && !caixa.hidden) {
+      e.preventDefault();
+      abrir(false);
+    } else if (e.key === 'Tab' && aberta && ativa >= 0) {
+      escolher(ativa, false); // Tab completa com a sugestão marcada e segue para o próximo campo
+    }
+  });
+});
+
 // Cartões cinza com brilho passando, no formato dos cartões de verdade, enquanto carrega
 function cartoesEsqueleto(quantos) {
   return Array.from({ length: quantos }, () => {
